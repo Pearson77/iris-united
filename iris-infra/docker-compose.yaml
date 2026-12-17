@@ -1,0 +1,131 @@
+x-logging: &json-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # Общие транспорт и кэш приложений.
+  redis:
+    logging: *json-logging
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    logging: *json-logging
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-iris}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-iris}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Dozzle читает Docker stdout и live-статистику. Управление контейнерами,
+  # browser shell и MCP выключены: интерфейс остаётся read-only.
+  dozzle:
+    logging: *json-logging
+    image: amir20/dozzle:v10.6.12
+    container_name: dozzle
+    restart: unless-stopped
+    environment:
+      DOZZLE_BASE: /dozzle
+      DOZZLE_ENABLE_ACTIONS: "false"
+      DOZZLE_ENABLE_SHELL: "false"
+      DOZZLE_ENABLE_MCP: "false"
+      DOZZLE_NO_ANALYTICS: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - dozzle-data:/data
+    ports:
+      - "127.0.0.1:8082:8080"
+    healthcheck:
+      test: ["CMD", "/dozzle", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # Hub хранит историю нагрузки, пользователей и алерты Beszel.
+  beszel:
+    logging: *json-logging
+    image: henrygd/beszel:0.18.7
+    container_name: beszel
+    restart: unless-stopped
+    environment:
+      APP_URL: ${BESZEL_APP_URL:-http://127.0.0.1:8090}
+      CHECK_UPDATES: "false"
+      CONTAINER_DETAILS: "true"
+    ports:
+      - "127.0.0.1:8090:8090"
+    volumes:
+      - beszel-data:/beszel_data
+      - beszel-socket:/beszel_socket
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  # Первый запуск выполняется после создания системы в Hub. KEY и TOKEN
+  # хранятся в отдельном env-файле, который не попадает в Git.
+  beszel-agent:
+    logging: *json-logging
+    image: henrygd/beszel-agent:0.18.7
+    container_name: beszel-agent
+    restart: unless-stopped
+    profiles: ["beszel-agent"]
+    network_mode: host
+    env_file:
+      - path: ./observability/beszel/agent.env
+        required: false
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: http://127.0.0.1:8090
+    volumes:
+      - beszel-agent-data:/var/lib/beszel-agent
+      - beszel-socket:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      beszel:
+        condition: service_healthy
+
+volumes:
+  redis-data:
+  rabbitmq-data:
+  dozzle-data:
+  beszel-data:
+  beszel-agent-data:
+  beszel-socket:
+
+networks:
+  default:
+    name: iris
+    external: true

@@ -1,0 +1,16 @@
+[Unit]
+Description=Allow iris containers to reach the telegram-egress CONNECT proxy
+Documentation=https://github.com/irip24/bot-service/blob/main/docs/bot.md
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/telegram-egress-firewall.sh
+
+[Install]
+# multi-user.target — обычная загрузка, docker.service — перезапуск демона:
+# при нём bridge пересоздаётся и правило нужно вывести заново.
+WantedBy=multi-user.target docker.service

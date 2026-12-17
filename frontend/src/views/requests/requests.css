@@ -1,0 +1,530 @@
+/* Общие блоки раздела «Заявки». Префикс `rq-`, чтобы не спорить с глобальными. */
+
+.rq-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--radius-xl);
+  padding: 20px 22px;
+  min-width: 0;
+}
+
+.rq-card-title {
+  margin: 0 0 14px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.rq-muted {
+  color: var(--muted);
+}
+
+.rq-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.rq-required {
+  color: var(--danger);
+}
+
+.rq-link {
+  overflow-wrap: anywhere;
+}
+
+/* Уведомления: цветная полоса слева и мягкий фон того же тона. */
+.rq-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-ghost);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+  min-width: 0;
+}
+
+.rq-notice > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.rq-notice > div,
+.rq-notice > span {
+  min-width: 0;
+}
+
+.rq-notice-success {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+}
+
+.rq-notice-danger {
+  border-left-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.rq-notice-meta {
+  margin-top: 4px;
+  color: var(--muted);
+  white-space: pre-line;
+}
+
+/* --- Подача ------------------------------------------------------------------ */
+
+/* Во всю ширину страницы, как форма новой рассылки. */
+.rq-form {
+  display: grid;
+  gap: 0;
+  padding: 0;
+}
+
+/* Секции формы разделены линией, а не отдельными карточками: это одна заявка. */
+.rq-form-section {
+  display: grid;
+  gap: 16px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--border);
+  min-width: 0;
+}
+
+.rq-form > .rq-notice {
+  margin: 16px 22px 0;
+}
+
+.rq-type-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-ghost);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.rq-type-note > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+
+.rq-form textarea {
+  resize: vertical;
+  min-height: 200px;
+  line-height: 1.55;
+}
+
+.rq-counter {
+  justify-self: end;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rq-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rq-small {
+  font-size: 12.5px;
+}
+
+/* Числовое поле (баллы, количество): короткое число не растягивается на всю форму. */
+.rq-number {
+  max-width: 160px;
+}
+
+.rq-drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 26px 16px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.rq-drop:hover,
+.rq-drop:focus-within {
+  border-color: var(--accent);
+}
+
+.rq-drop:focus-within {
+  box-shadow: var(--focus-ring-field);
+}
+
+.rq-drop-active {
+  border-color: var(--accent);
+  background: var(--accent-ghost);
+}
+
+.rq-drop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.rq-drop-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--heading);
+}
+
+.rq-drop-link {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.rq-drop-hint {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.rq-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rq-preview {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rq-preview img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.rq-preview-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.rq-preview-name {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rq-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 16px 22px 20px;
+}
+
+/* --- Карточка заявки ---------------------------------------------------------- */
+
+.rq-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 16px;
+  align-items: start;
+  margin-top: 4px;
+}
+
+.rq-main,
+.rq-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.rq-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.rq-subject {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.rq-value-block {
+  margin-top: 18px;
+}
+
+.rq-text {
+  color: var(--text);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.rq-text-long {
+  white-space: pre-line;
+}
+
+.rq-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rq-gallery li {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rq-thumb {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-muted);
+  cursor: zoom-in;
+}
+
+.rq-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.rq-thumb-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.rq-thumb-name span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rq-thumb-name svg,
+.rq-thumb-name .rq-muted {
+  flex: none;
+}
+
+.rq-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.rq-facts dt {
+  color: var(--muted);
+}
+
+.rq-facts dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.rq-decision {
+  display: grid;
+  gap: 12px;
+}
+
+.rq-decision .rq-card-title {
+  margin: 0;
+}
+
+.rq-decision .rq-comment {
+  min-height: 84px;
+}
+
+.rq-decision input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.rq-history {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rq-history li {
+  display: grid;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+.rq-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.rq-history-actor {
+  font-size: 13px;
+  color: var(--text);
+}
+
+.rq-history-comment {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Просмотр фото на весь экран. */
+.rq-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 16px;
+  background: var(--overlay-bg);
+  outline: none;
+}
+
+.rq-viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-strong);
+}
+
+.rq-viewer-close,
+.rq-viewer-nav {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.rq-viewer-close {
+  top: 12px;
+  right: 12px;
+}
+
+.rq-viewer-prev {
+  left: 12px;
+}
+
+.rq-viewer-next {
+  right: 12px;
+}
+
+@media (max-width: 1024px) {
+  .rq-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .rq-card {
+    padding: 16px;
+  }
+
+  .rq-form {
+    padding: 0;
+  }
+
+  .rq-form-section {
+    padding: 16px;
+  }
+
+  .rq-form > .rq-notice {
+    margin: 16px 16px 0;
+  }
+
+  .rq-form-actions {
+    padding: 16px;
+  }
+
+  .rq-form-actions .btn {
+    flex: 1 1 0;
+  }
+}
+
+/* Обмен баллов на приз: стоимость против доступного остатка. */
+.rq-number { max-width: 140px; }
+.rq-text-danger { color: var(--danger); }
+.rq-points {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 6px 32px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+.rq-points > div { display: flex; flex-direction: column; gap: 2px; }
+.rq-points strong { font-size: 1.25rem; color: var(--heading); }
+.rq-points p { grid-column: 1 / -1; margin: 4px 0 0; color: var(--muted); }
+.rq-points-short { border-color: var(--danger); }
+.rq-points-short p { color: var(--danger); }

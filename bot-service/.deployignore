@@ -1,0 +1,24 @@
+.git/
+.github/
+.deployignore
+
+.venv/
+.venv-test/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+graphify-out/
+.idea/
+.vscode/
+*.log
+
+# Секреты берутся из /home/secrets/env, локальный .env на сервер не едет.
+# Он же не должен быть удалён rsync --delete, если уже лежит там.
+.env
+*.db

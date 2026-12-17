@@ -1,0 +1,21 @@
+# Production-оверлей: применяется поверх docker-compose.yaml на сервере.
+#
+#   docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+#
+# Что делает:
+#
+# 1. Отключает `docs` — mkdocs serve. Это dev-сервер с пересборкой на каждое
+#    изменение файла; в проде сайт отдаёт nginx из готового site/, который
+#    собирает `docs-build` в шаге деплоя.
+# 2. Подключает docs-site к внешней сети `iris`: edge frontend'а проксирует
+#    /docs на него по имени, а каждый репозиторий — отдельный compose-проект
+#    со своей сетью, и без общей сети имя не резолвилось бы.
+services:
+  docs:
+    profiles:
+      - "disabled"
+
+networks:
+  default:
+    name: iris
+    external: true

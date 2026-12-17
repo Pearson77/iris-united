@@ -1,0 +1,4059 @@
+/* Design tokens */
+:root {
+  color-scheme: light;
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --surface-strong: #f8fafc;
+  --surface-muted: #eef1f6;
+  --text: #1e2430;
+  --heading: #0f1520;
+  /* 4.5:1 на --bg, --surface и --surface-muted: прежний #64748b давал 4.2–4.4
+     и формально не проходил AA для обычного текста. */
+  --muted: #606f85;
+  --border: rgba(15, 21, 32, 0.12);
+  /* Граница интерактивного элемента (поле ввода, вторичная кнопка, дорожка
+     тумблера, рамка чекбокса). Формально WCAG 1.4.11 хочет 3:1 к поверхности —
+     это ~0.46, — но такой контур утяжеляет формы и списки, где полей много
+     подряд. Оставлено 0.22 по решению команды, симметрично тёмной теме: поле
+     опознаётся собственной поверхностью, а сильный индикатор остаётся у
+     фокуса. Отклонение зафиксировано в KNOWN в scripts/check-contrast.mjs.
+     Для декоративных линий остаётся более лёгкий --border. */
+  --border-strong: rgba(15, 21, 32, 0.22);
+  /* Наведение на обычный интерактивный элемент (кнопка-иконка, вторичная
+     кнопка, чип, карточка-ссылка, страница пагинации). Раньше все они на
+     hover красились в акцент, и на экране с формой и списком фиолетовый
+     возникал 4–6 раз подряд — он переставал читаться как акцент. Наведение —
+     это «курсор здесь», а не «это главное», поэтому оно нейтральное; акцент
+     остаётся за выбранным/активным состоянием. Плотнее базовой границы ровно
+     настолько, чтобы отличаться от неё, а не выделяться само по себе. */
+  --control-border-hover: rgba(15, 21, 32, 0.38);
+  --control-text-hover: var(--heading);
+  --shadow: none;
+  --shadow-strong: 0 12px 28px rgba(15, 23, 42, 0.1);
+  /* Бренд ИРИС — фиолетовый ирис. Акцент отвечает только за бренд, ссылки и
+     активные состояния; за успех/ошибку/предупреждение отвечают отдельные
+     токены ниже, и они намеренно не выводятся из акцента. */
+  --accent: #5d4bd8;
+  --accent-strong: #4b3ac4;
+  --accent-text: #4636c0;
+  --accent-soft: rgba(93, 75, 216, 0.12);
+  --accent-ghost: rgba(93, 75, 216, 0.06);
+  /* Текст поверх акцентной заливки. На светлом фиолетовом нужен белый: почти
+     чёрный #0b1a06 из зелёной гаммы здесь не проходит по контрасту. */
+  --on-accent: #ffffff;
+  /* Статусные цвета используются и как текст («Отправлено», «Тест ушёл»), и
+     как индикаторы, поэтому берём порог текста 4.5:1 — в том числе поверх
+     собственных --*-soft подложек, где контраст ниже, чем на белом. */
+  --success: #247b35;
+  --success-soft: rgba(36, 123, 53, 0.12);
+  --warning: #ad5009;
+  --warning-soft: rgba(173, 80, 9, 0.12);
+  --on-warning: #ffffff;
+  --danger: #c7343c;
+  --danger-soft: rgba(199, 52, 60, 0.1);
+  /* Светлая тема: сайдбар — светлая поверхность в тон карточкам, а не тёмная
+     плашка (раньше не вписывался в светлое оформление). Тёмный сайдбар остаётся
+     в блоке [data-theme="dark"]. */
+  --sidebar-bg: #ffffff;
+  --sidebar-border: var(--border);
+  --sidebar-text: var(--text);
+  --sidebar-muted: var(--muted);
+  --sidebar-active-bg: var(--accent-soft);
+  --sidebar-active-border: var(--accent);
+  --sidebar-hover: var(--surface-muted);
+  /* Фокус-кольцо намеренно нейтральное и двухслойное, а не полупрозрачный
+     акцент, как было раньше. Одноцветное кольцо не может быть контрастным
+     сразу и на светлом фоне страницы, и на заливке primary-кнопки — на самой
+     кнопке фиолетовое кольцо на фиолетовом фоне было почти невидимо. Светлая
+     прослойка отделяет элемент, тёмная кромка держит контраст с фоном; вместе
+     они работают на любой поверхности и в любой цветовой схеме. */
+  --ring-inner: var(--surface-solid);
+  --ring-edge: #0f1520;
+  --focus-ring: 0 0 0 2px var(--ring-inner), 0 0 0 4px var(--ring-edge);
+  --focus-ring-tight: 0 0 0 1px var(--ring-inner), 0 0 0 3px var(--ring-edge);
+  /* Поле ввода — отдельный случай. Нейтральное кольцо выше нужно там, где фокус
+     обязан читаться поверх произвольной заливки (кнопка primary), но у поля
+     заливка своя и всегда светлая: тёмная кромка на ней превращалась в тяжёлую
+     рамку, а полей в форме подряд много. Роль индикатора здесь берёт на себя
+     граница --accent (контраст к поверхности выше требуемых WCAG 1.4.11 3:1),
+     а кольцо остаётся мягким гало того же акцента. */
+  --focus-ring-field: 0 0 0 3px var(--accent-soft);
+  /* Акцентное «гало» — это НЕ фокус, а подсветка выбранного/активного
+     состояния (чип-фильтр, отмеченный чекбокс, цель перетаскивания). */
+  --accent-ring: rgba(93, 75, 216, 0.28);
+  --selection-bg: rgba(93, 75, 216, 0.22);
+  --selection-text: var(--heading);
+  --radius-xl: 12px;
+  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+  --radius-xs: 4px;
+  --font-mono: ui-monospace, "Cascadia Code", Consolas, "Courier New", monospace;
+  /* Нативная иконка календаря рисуется браузером: перекрасить её нельзя, можно
+     только инвертировать под тёмный фон. */
+  --calendar-icon-filter: none;
+  --code-bg: #eef1f6;
+  --badge-pass-bg: rgba(36, 123, 53, 0.12);
+  --badge-pass-text: #237a34;
+  --badge-fail-bg: rgba(199, 52, 60, 0.12);
+  --badge-fail-text: #b3202a;
+  --badge-inactive-bg: rgba(100, 116, 139, 0.14);
+  --badge-inactive-text: #5a6879;
+  /* «Запланировано» — акцентный, а не серый: иначе черновик и запланированная
+     рассылка выглядят одинаково. Единственный статус, завязанный на бренд. */
+  --badge-scheduled-bg: var(--accent-soft);
+  --badge-scheduled-text: var(--accent-text);
+  --spinner-track: #e2e8f0;
+  --spinner-color: var(--accent);
+  /* Ряды графиков. Первый ряд — акцент (следует за схемой), второй — отдельный
+     токен, а не --warning: у второй линии нет семантики предупреждения, но она
+     обязана оставаться различимой в обеих темах. */
+  --chart-series-1: var(--accent);
+  --chart-series-2: #c2690f;
+  /* Primary-кнопка — единственное место, где сплошная акцентная заливка
+     уместна как сигнал «главное действие»; отдельный токен оставлен, чтобы
+     её можно было развести с брендом, но значение берётся из акцента, а не
+     дублируется литералом. */
+  --btn-primary-bg: var(--accent);
+  --btn-primary-text: var(--on-accent);
+  --btn-secondary-border: var(--border-strong);
+  --btn-secondary-hover-bg: var(--surface-muted);
+  --btn-secondary-text: var(--text);
+  --btn-danger-border: var(--danger);
+  --btn-danger-hover-bg: var(--danger);
+  --btn-danger-hover-text: #ffffff;
+  --btn-danger-text: var(--danger);
+  --card-bg: var(--surface);
+  --card-border: var(--border);
+  --card-shadow: var(--shadow);
+  --input-border: var(--border-strong);
+  --modal-bg: var(--surface);
+  --overlay-bg: rgba(15, 23, 42, 0.42);
+  --filter-bg: var(--surface);
+  --filter-border: var(--border);
+  --pagination-text: var(--muted);
+  --error-bg: var(--danger-soft);
+  --error-border: rgba(199, 52, 60, 0.2);
+  --error-text: var(--danger);
+  --error-btn-text: var(--danger);
+  --empty-text: var(--muted);
+  --login-bg: var(--bg);
+  --text-muted: var(--muted);
+  --link-color: var(--accent-text);
+  --icon-tile-bg: var(--accent-soft);
+  --icon-tile-text: var(--accent-text);
+  /* Геометрия оболочки на телефоне и в мини-приложениях мессенджеров.
+     Брейкпоинты всего приложения: phone — (max-width: 760px), compact —
+     (max-width: 1080px), тач — (pointer: coarse). Переменные в @media не
+     работают, поэтому те же значения лежат в composables/useBreakpoint.ts —
+     менять их нужно вместе.
+     Отступы безопасной зоны (вырез, «чёлка», полоса жестов) по умолчанию берутся
+     у браузера; внутри Telegram/MAX их перезаписывает src/platform инлайном на
+     <html>, потому что мессенджер знает о своих панелях больше, чем env(). */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /* Видимая высота окна. 100vh на мобильных включает зону под адресной строкой,
+     поэтому ниже она уточняется до 100dvh там, где он поддерживается, а в
+     мини-приложении — до стабильной высоты вьюпорта мессенджера. */
+  --app-height: 100vh;
+  /* Нижний таб-бар на телефоне и то, сколько места снизу занимает оболочка
+     (таб-бар плюс полоса жестов). Контент, липкие панели и уведомления
+     отступают на --chrome-bottom, а не на высоту таб-бара напрямую: на
+     иммерсивных экранах таб-бара нет, и отступ остаётся только от safe-area. */
+  --bottom-nav-h: 60px;
+  --chrome-bottom: var(--safe-bottom);
+}
+
+@supports (height: 100dvh) {
+  :root { --app-height: 100dvh; }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0c0f;
+  --surface: #15171c;
+  --surface-solid: #15171c;
+  --surface-strong: #1b1e25;
+  --surface-muted: #1e2129;
+  --text: #d3d7de;
+  --heading: #f6f7f9;
+  --muted: #93989f;
+  --border: rgba(255, 255, 255, 0.08);
+  /* См. комментарий к --border-strong в :root: обе темы держат лёгкую границу
+     осознанно. Здесь 3:1 потребовало бы ~0.36, а белая рамка такой плотности
+     на почти чёрном фоне читается как подсветка каждого поля. */
+  --border-strong: rgba(255, 255, 255, 0.14);
+  /* Наведение чуть светлее базовой границы — заметно, но не превращается в
+     светлый контур. */
+  --control-border-hover: rgba(255, 255, 255, 0.26);
+  --control-text-hover: var(--heading);
+  --shadow: none;
+  --shadow-strong: 0 16px 32px rgba(0, 0, 0, 0.36);
+  --accent: #8b7bf5;
+  --accent-strong: #9e90ff;
+  --accent-text: #a79bff;
+  --accent-soft: rgba(139, 123, 245, 0.16);
+  --accent-ghost: rgba(139, 123, 245, 0.08);
+  --on-accent: #12102a;
+  /* Раньше --success совпадал с --accent (#6fcf43), из-за чего бейдж
+     «Отправлено» и обычная ссылка были одного цвета. На фиолетовой ветке это
+     развели: акцент теперь #8b7bf5.
+     В комбинации dark + green совпадение остаётся: зелёная схема задаёт
+     акценту ровно #6fcf43. Разводить их сдвигом успеха в мятый/бирюзовый
+     нельзя — это меняет цвет всех «успешных» состояний во всём приложении
+     ради одной комбинации. Если развести всё-таки нужно, правильное место —
+     акцент зелёной схемы, а не общий статусный цвет. Отклонение
+     зафиксировано в KNOWN в scripts/check-contrast.mjs. */
+  --success: #6fcf43;
+  --success-soft: rgba(111, 207, 67, 0.14);
+  --warning: #f2a93c;
+  --warning-soft: rgba(242, 169, 60, 0.14);
+  /* Светлый янтарь тёмной темы требует тёмного текста поверх заливки. */
+  --on-warning: #2a1c05;
+  --danger: #f0616a;
+  --danger-soft: rgba(240, 97, 106, 0.14);
+  --sidebar-bg: #0e1013;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-text: #f6f7f9;
+  --sidebar-muted: rgba(246, 247, 249, 0.6);
+  --sidebar-active-bg: rgba(139, 123, 245, 0.14);
+  --sidebar-active-border: #8b7bf5;
+  --sidebar-hover: rgba(255, 255, 255, 0.05);
+  /* В тёмной теме слои меняются местами: тёмная прослойка от поверхности,
+     светлая кромка наружу. Кромка — акцент, а не белый: белое кольцо вокруг
+     активного поля на тёмном фоне светится и перетягивает внимание с текста.
+     Заметность сохраняется — акцент к поверхности идёт примерно 6:1 при
+     требуемых 3:1 (см. scripts/check-contrast.mjs). */
+  --ring-inner: var(--surface-solid);
+  --ring-edge: var(--accent);
+  --accent-ring: rgba(139, 123, 245, 0.3);
+  /* Выделение текста в тёмной теме: более плотный акцент + белый текст, чтобы
+     содержимое под выделением оставалось читаемым. */
+  --selection-bg: rgba(139, 123, 245, 0.4);
+  --selection-text: #ffffff;
+  --calendar-icon-filter: invert(1);
+  --code-bg: #1b1e25;
+  --badge-pass-bg: rgba(111, 207, 67, 0.16);
+  --badge-pass-text: #8fe066;
+  --badge-fail-bg: rgba(240, 97, 106, 0.16);
+  --badge-fail-text: #f6a0a6;
+  --badge-inactive-bg: rgba(147, 152, 159, 0.16);
+  --badge-inactive-text: #93989f;
+  --badge-scheduled-bg: var(--accent-soft);
+  --badge-scheduled-text: var(--accent-text);
+  --spinner-track: #2a2e37;
+  --spinner-color: var(--accent);
+  --chart-series-1: var(--accent);
+  --chart-series-2: #f2a93c;
+  --btn-primary-bg: var(--accent);
+  --btn-primary-text: var(--on-accent);
+  --btn-secondary-border: var(--border-strong);
+  --btn-secondary-hover-bg: var(--surface-muted);
+  --btn-secondary-text: var(--text);
+  --btn-danger-border: var(--danger);
+  --btn-danger-hover-bg: var(--danger);
+  --btn-danger-hover-text: #0b0c0f;
+  --btn-danger-text: var(--danger);
+  --card-bg: var(--surface);
+  --card-border: var(--border);
+  --card-shadow: var(--shadow);
+  --input-border: var(--border-strong);
+  --modal-bg: var(--surface-strong);
+  --overlay-bg: rgba(2, 3, 5, 0.66);
+  --filter-bg: var(--surface);
+  --filter-border: var(--border);
+  --pagination-text: var(--muted);
+  --error-bg: rgba(240, 97, 106, 0.1);
+  --error-border: rgba(240, 97, 106, 0.24);
+  --error-text: #f6a0a6;
+  --error-btn-text: #f6a0a6;
+  --empty-text: var(--muted);
+  --login-bg: var(--bg);
+  --text-muted: var(--muted);
+  --link-color: var(--accent-text);
+  --icon-tile-bg: var(--accent-soft);
+  --icon-tile-text: var(--accent-text);
+}
+
+/* Прежняя зелёная гамма — второе измерение токенов рядом с data-theme.
+   Переопределяются ТОЛЬКО акцентные переменные: статусные (--success,
+   --danger, --warning, --badge-pass-*, --badge-fail-*) не зависят от выбора
+   схемы, иначе «Отправлено» снова слилось бы с брендом. Производные токены
+   (--accent-soft у бейджа «Запланировано», --link-color, --icon-tile-*,
+   градиент TrendChart через color-mix) подхватывают акцент сами. */
+[data-scheme="green"] {
+  /* #4fae2e давал всего 2.6:1 на фоне страницы: маркер активного пункта меню,
+     спиннер и линия графика в зелёной схеме были ниже порога 3:1 для
+     нетекстовых элементов. На фиолетовой ветке этого видно не было — отсюда
+     и требование гонять контраст по всем четырём комбинациям. */
+  --accent: #49a02a;
+  --accent-strong: #3f8f24;
+  --accent-text: #2f6e1a;
+  --accent-soft: rgba(79, 174, 46, 0.12);
+  --accent-ghost: rgba(79, 174, 46, 0.06);
+  --on-accent: #0b1a06;
+  --accent-ring: rgba(79, 174, 46, 0.28);
+  --selection-bg: rgba(79, 174, 46, 0.22);
+}
+
+[data-theme="dark"][data-scheme="green"] {
+  --accent: #6fcf43;
+  --accent-strong: #7ee050;
+  --accent-text: #8fe066;
+  --accent-soft: rgba(111, 207, 67, 0.16);
+  --accent-ghost: rgba(111, 207, 67, 0.08);
+  --on-accent: #0b1a06;
+  --sidebar-active-bg: rgba(111, 207, 67, 0.14);
+  --sidebar-active-border: #6fcf43;
+  --accent-ring: rgba(111, 207, 67, 0.3);
+  --selection-bg: rgba(111, 207, 67, 0.4);
+}
+
+/* Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+html {
+  background: var(--bg);
+  /* Не даём мобильному Safari самовольно укрупнять текст при повороте. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: var(--app-height);
+  font-family: "Segoe UI", Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 15px;
+  line-height: 1.5;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-text);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.38);
+  border-radius: 999px;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+#app {
+  min-height: 100vh;
+  min-height: var(--app-height);
+}
+
+html {
+  scroll-padding-top: calc(var(--header-h) + 12px);
+  scroll-padding-bottom: calc(var(--chrome-bottom) + 12px);
+}
+
+.skip-link {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  left: calc(8px + var(--safe-left));
+  z-index: 2000;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--heading);
+  color: var(--surface-solid);
+  transform: translateY(calc(-100% - var(--safe-top) - 16px));
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus { transform: translateY(0); }
+
+/* Shell layout */
+.app-shell {
+  min-height: 100vh;
+  min-height: var(--app-height);
+  display: flex;
+}
+
+.sidebar-overlay {
+  display: none;
+}
+
+.sidebar {
+  width: 260px;
+  flex: 0 0 260px;
+  padding: 20px 16px;
+  color: var(--sidebar-text);
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: var(--app-height);
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.2s ease, flex-basis 0.2s ease, transform 0.2s ease;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-copy {
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 0.73rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.sidebar .eyebrow {
+  color: var(--sidebar-muted);
+}
+
+.brand-title,
+.page-title,
+.login-panel h1 {
+  margin: 0;
+  color: var(--heading);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.brand-title {
+  font-size: 1.05rem;
+  color: var(--sidebar-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--sidebar-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  color: var(--sidebar-muted);
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-link svg {
+  flex-shrink: 0;
+}
+
+.sidebar-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-link:hover {
+  color: var(--sidebar-text);
+  background: var(--sidebar-hover);
+}
+
+.sidebar-link.router-link-active,
+.sidebar-link.router-link-exact-active {
+  color: var(--sidebar-text);
+  background: var(--sidebar-active-bg);
+  border-color: var(--sidebar-active-border);
+}
+
+.sidebar-link.router-link-active svg,
+.sidebar-link.router-link-exact-active svg {
+  color: var(--accent);
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 28px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.breadcrumb strong {
+  color: var(--heading);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumb-link {
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.breadcrumb-link:hover {
+  color: var(--heading);
+  text-decoration: underline;
+}
+
+.breadcrumb-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+.topbar-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  color: var(--text);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-muted);
+  border-color: var(--control-border-hover);
+  color: var(--control-text-hover);
+}
+
+/* Данные сессии и действия в верхней панели. */
+.topbar-actions {
+  flex-wrap: nowrap;
+}
+
+.topbar-session {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  line-height: 1.2;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+.topbar-session-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--heading);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-session-role {
+  font-size: 0.74rem;
+  color: var(--muted);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Компактные кнопки действий верхней панели. */
+.topbar-actions .btn {
+  min-height: 40px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
+/* Маркер режима администрирования. Не бренд, а предупреждение «вы сейчас не в
+   обычном режиме», поэтому не на акценте: на акценте он читался как элемент
+   оформления шапки и терялся среди активной навигации того же цвета. */
+.context-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--warning);
+  color: var(--on-warning);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .topbar-session-role {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar-session,
+  .context-badge {
+    display: none;
+  }
+
+  .topbar-context-btn span,
+  .topbar-logout span {
+    display: none;
+  }
+}
+
+/* Колонка страницы не шире своего контейнера. Автоматическая колонка grid и
+   flex-элемент по умолчанию не уже самого широкого содержимого, и одна длинная
+   строка с white-space: nowrap (заголовок рассылки в списке) растягивала всю
+   страницу — на телефоне браузер уменьшал масштаб, и таб-бар уезжал за экран. */
+.page-shell {
+  flex: 1;
+  min-width: 0;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.page-shell:focus { outline: none; }
+.page > *,
+.page-header > *,
+.section-head > *,
+.action-row > *,
+.button-row > *,
+.filter-bar > * { min-width: 0; }
+
+.page-header,
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.page-header .page-title { margin: 0; }
+
+.broadcast-header {
+  align-items: flex-start;
+}
+
+.broadcast-heading {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.broadcast-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.broadcast-status {
+  flex-shrink: 0;
+}
+
+.broadcast-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+.broadcast-meta-item {
+  display: grid;
+  gap: 3px;
+  min-width: 220px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.broadcast-meta-item .field-label {
+  color: var(--muted);
+}
+
+.page-lead { margin: 0; color: var(--muted); }
+
+/* Cards / panels */
+.hero-panel,
+.panel,
+.login-panel,
+.stat-card,
+.summary-card,
+.message-card,
+.metric-card,
+.quick-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  border-radius: var(--radius-xl);
+}
+
+.hero-panel {
+  padding: 28px 32px;
+  display: grid;
+  gap: 14px;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.panel {
+  padding: 24px;
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  color: var(--heading);
+}
+
+.panel p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.panel-stack { display: grid; gap: 20px; }
+
+.stat-grid,
+.metric-grid,
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.stat-card,
+.metric-card {
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.stat-card:hover,
+.summary-card:hover,
+.quick-card:hover {
+  border-color: var(--control-border-hover);
+}
+
+.stat-card.passed {
+  border-left: 4px solid var(--success);
+}
+
+.stat-card.failed {
+  border-left: 4px solid var(--danger);
+}
+
+.stat-value,
+.metric-card strong {
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.stat-label,
+.metric-card span {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.dashboard-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Quick-link cards (home / dashboard grids) */
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.quick-card {
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.quick-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  background: var(--icon-tile-bg);
+  color: var(--icon-tile-text);
+}
+
+.quick-card h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--heading);
+}
+
+.quick-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.quick-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-text);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.flex {
+  display: flex;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gap-sm { gap: 8px; }
+.gap-md { gap: 14px; }
+.gap-lg { gap: 22px; }
+
+.tl { text-align: left; }
+.tc { text-align: center; }
+.tr { text-align: right; }
+
+.text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+code,
+.code {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--code-bg);
+  color: var(--heading);
+  font-size: 0.88em;
+  font-family: "Cascadia Code", "Fira Code", "JetBrains Mono", Consolas, monospace;
+}
+
+.checkbox-label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  transition: background-color 0.18s ease;
+}
+
+.checkbox-label:hover {
+  background: var(--accent-ghost);
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+hr {
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Поля свободного ввода — своё кольцо (см. --focus-ring-field). Правило идёт
+   следом за общим и перекрывает его при равной специфичности; классовые
+   .input/.textarea ниже задают то же самое для полей с классом. Флажки,
+   переключатели и выбор файла сюда не входят: у них своя мелкая геометрия,
+   и мягкое гало на ней теряется. */
+input:not([type]):focus-visible,
+input[type="text"]:focus-visible,
+input[type="search"]:focus-visible,
+input[type="email"]:focus-visible,
+input[type="tel"]:focus-visible,
+input[type="url"]:focus-visible,
+input[type="number"]:focus-visible,
+input[type="password"]:focus-visible,
+input[type="date"]:focus-visible,
+input[type="time"]:focus-visible,
+input[type="datetime-local"]:focus-visible,
+textarea:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring-field);
+}
+
+.toolbar,
+.action-row,
+.button-row {
+  display: flex;
+  /* flex-end, not center: these rows often mix a labeled field (label above
+     input, so the block is taller than a lone button) with plain buttons --
+     center-aligning by total block height leaves the buttons floating above
+     the input instead of level with it. */
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.button-row,
+.action-row {
+  justify-content: flex-start;
+}
+
+.toolbar {
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.toolbar .field {
+  min-width: 260px;
+}
+
+.toolbar .inline {
+  align-items: end;
+}
+
+.field-grid {
+  display: grid;
+  /* minmax(0, 1fr), а не 1fr: иначе колонка не сжимается ниже своего
+     min-content, и длинная ссылка или значение селекта распирают сетку за
+     пределы окна вместе с горизонтальной прокруткой. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  align-items: start;
+}
+
+/* На узком экране две колонки полей не помещаются: 640px -- ширина базовой
+   модалки, ниже неё форма всегда идёт в одну колонку. */
+@media (max-width: 640px) {
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field,
+.form-grid label {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+
+.field-checkbox {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.field-span-full,
+.field-grid > .section,
+.field-grid > .panel {
+  grid-column: 1 / -1;
+}
+
+/* Тоггл-переключатель: обёртка .switch со скрытым checkbox и дорожкой/бегунком. */
+.switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 26px;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+}
+
+.switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  border: 1px solid var(--border);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface-solid);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.switch input:checked ~ .switch-thumb {
+  transform: translateX(20px);
+}
+
+.switch input:focus-visible + .switch-track {
+  box-shadow: var(--focus-ring-tight);
+}
+
+/* Переключение через сеть занимает время: на это время тумблер блокируется,
+   чтобы встречный клик не разошёлся с ответом сервера. */
+.switch input:disabled ~ .switch-track,
+.switch input:disabled ~ .switch-thumb {
+  opacity: 0.55;
+}
+
+.switch:has(input:disabled) {
+  cursor: progress;
+}
+
+/* Тумблер с подписью в одну строку — для таблиц и списков, где рядом с
+   переключателем нужно текстом назвать текущее состояние. */
+.switch-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.switch-field:has(input:disabled) {
+  cursor: progress;
+}
+
+.switch-field-label {
+  font-size: 0.86rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* Строка настройки: подпись слева, тоггл справа. */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.setting-row:first-child {
+  border-top: none;
+}
+
+.setting-row-text {
+  display: grid;
+  gap: 2px;
+}
+
+.setting-row-title {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.setting-row-hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.field-label,
+.status-label {
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.status-label {
+  color: var(--sidebar-muted);
+}
+
+.toolbar-field {
+  align-self: end;
+  min-width: 156px;
+}
+
+.button-row .toolbar-field {
+  gap: 4px;
+}
+
+.input,
+.textarea,
+.select,
+.file-input,
+.form-grid input,
+.form-grid select,
+.button-row input,
+.button-row select {
+  display: block;
+  width: 100%;
+  /* Поле внутри grid/flex-ячейки иначе держит свою min-content ширину и
+     выдавливает соседей: `width: 100%` без этого не помогает. */
+  min-width: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--input-border);
+  background: var(--surface-solid);
+  color: var(--heading);
+  padding: 8px 11px;
+  min-height: 38px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.input::placeholder,
+.textarea::placeholder,
+.button-row input::placeholder,
+.form-grid input::placeholder {
+  color: color-mix(in srgb, var(--muted) 80%, transparent);
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus,
+.file-input:focus,
+.form-grid input:focus,
+.form-grid select:focus,
+.button-row input:focus,
+.button-row select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring-field);
+}
+
+.textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+/* Редактор сообщения с панелью форматирования. */
+.msg-editor {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.msg-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--input-border);
+  border-bottom: none;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--surface-muted);
+}
+
+.msg-editor-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--heading);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.msg-editor-btn:hover {
+  background: var(--surface-solid);
+  border-color: var(--border-strong);
+}
+
+.msg-editor-btn:active {
+  background: var(--accent-soft);
+}
+
+.msg-editor-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border-strong);
+}
+
+.msg-editor-area {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* ==========================================================================
+   Флажки и переключатели-радио в оформлении Ириса. Нативный вид (серый квадрат
+   ОС с синей галочкой) разный в каждом браузере и не следует теме, поэтому
+   рисуем сами: рамка как у поля, заливка акцентом, галочка/черта/точка маской.
+   :where() держит специфичность на уровне тега — любое классовое правило
+   (скрытый input у .switch, .check-label, .opt-checkbox, частный размер в
+   компоненте) перекрывает базу без !important.
+   ========================================================================== */
+input:where([type="checkbox"], [type="radio"]) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--control-border-hover);
+  border-radius: 5px;
+  background: var(--surface-solid);
+  color: var(--on-accent);
+  vertical-align: -0.2em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:where([type="radio"]) {
+  border-radius: 50%;
+}
+
+input:where([type="checkbox"], [type="radio"])::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  transform: scale(0);
+  transition: transform 0.12s ease;
+}
+
+input:where([type="checkbox"])::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+input:where([type="checkbox"]):indeterminate::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+input:where([type="radio"])::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+input:where([type="checkbox"], [type="radio"]):hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+input:where([type="checkbox"]):checked,
+input:where([type="checkbox"]):indeterminate,
+input:where([type="radio"]):checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+input:where([type="checkbox"]):checked::before,
+input:where([type="checkbox"]):indeterminate::before,
+input:where([type="radio"]):checked::before {
+  transform: scale(1);
+}
+
+input:where([type="checkbox"], [type="radio"]):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-tight);
+}
+
+input:where([type="checkbox"], [type="radio"]):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Общие правила полей формы (.form-grid input, .button-row input) задают
+   рамку, отступы и высоту текстового поля — флажку они не нужны. */
+.form-grid input:is([type="checkbox"], [type="radio"]),
+.button-row input:is([type="checkbox"], [type="radio"]) {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid var(--control-border-hover);
+  border-radius: 5px;
+  background: var(--surface-solid);
+}
+
+.form-grid input[type="radio"],
+.button-row input[type="radio"] {
+  border-radius: 50%;
+}
+
+.form-grid input:is([type="checkbox"]:checked, [type="checkbox"]:indeterminate, [type="radio"]:checked),
+.button-row input:is([type="checkbox"]:checked, [type="checkbox"]:indeterminate, [type="radio"]:checked) {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* Флажок с подписью в строку: «[x] Только уникальные студенты». */
+.check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.check-inline:has(input:disabled) {
+  cursor: not-allowed;
+  color: var(--muted);
+}
+
+.button-row select {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  cursor: pointer;
+  appearance: auto;
+  -webkit-appearance: auto;
+  -moz-appearance: auto;
+}
+
+/* Buttons.
+   :not(.select) исключает кнопку-триггер кастомного SelectMenu
+   (<button class="select select-menu-trigger">): она должна выглядеть как
+   поле .select, а не как кнопка формы (иначе теряет рамку/получает
+   заливку — «аномальный фон»). Нативные <select> — это не button, их
+   правила формы не задевают. */
+.btn,
+.form-grid button:not(.select),
+.button-row button:not(.select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 8px 14px;
+  min-height: 38px;
+  font-weight: 650;
+  color: var(--heading);
+  background: var(--surface-solid);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+.btn:hover,
+.form-grid button:not(.select):hover,
+.button-row button:not(.select):hover {
+  box-shadow: var(--shadow);
+}
+
+.btn:active,
+.form-grid button:not(.select):active,
+.button-row button:not(.select):active {
+  transform: scale(0.97);
+}
+
+.btn:focus-visible,
+.form-grid button:not(.select):focus-visible,
+.button-row button:not(.select):focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring-tight);
+}
+
+.btn-primary,
+.form-grid button[type="submit"] {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  box-shadow: none;
+}
+
+.btn-primary:hover,
+.form-grid button[type="submit"]:hover {
+  background: var(--accent-strong);
+}
+
+.btn-secondary,
+.button-row button:not(.select),
+.button-row select {
+  border-color: var(--btn-secondary-border);
+  background: var(--surface-muted);
+  color: var(--btn-secondary-text);
+}
+
+.btn-secondary:hover {
+  background: var(--btn-secondary-hover-bg);
+  border-color: var(--control-border-hover);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+  border-color: transparent;
+  color: var(--btn-danger-text);
+}
+
+.btn-danger:hover {
+  background: var(--danger);
+  color: var(--btn-danger-hover-text);
+}
+
+.btn:disabled,
+.form-grid button:not(.select):disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  min-height: auto;
+  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+}
+
+.btn-delete-sm {
+  background: transparent;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 1.05rem;
+  padding: 0.2rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Chips / badges */
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 13px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 999px;
+  background: var(--badge-pass-bg);
+  color: var(--badge-pass-text);
+  white-space: nowrap;
+  gap: 6px;
+}
+
+.chip-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+
+.chip-filter-bar .chip {
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.15s, background 0.15s;
+  user-select: none;
+}
+
+.chip-filter-bar .chip:hover {
+  border-color: var(--control-border-hover);
+  background: var(--surface-muted);
+}
+
+.chip.chip-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.badge-pass,
+.badge-fail,
+.badge-scheduled,
+.badge-inactive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.badge-pass::before,
+.badge-fail::before,
+.badge-scheduled::before,
+.badge-inactive::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.badge-pass {
+  background: var(--badge-pass-bg);
+  color: var(--badge-pass-text);
+}
+
+.badge-fail {
+  background: var(--badge-fail-bg);
+  color: var(--badge-fail-text);
+}
+
+.badge-scheduled {
+  background: var(--badge-scheduled-bg);
+  color: var(--badge-scheduled-text);
+}
+
+.badge-inactive {
+  background: var(--badge-inactive-bg);
+  color: var(--badge-inactive-text);
+}
+
+/* Tables */
+.table-shell,
+.table-panel {
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.data-table,
+.table-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+.data-table th,
+.data-table td,
+.table-panel th,
+.table-panel td {
+  padding: 14px 18px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.data-table th,
+.table-panel th {
+  position: sticky;
+  top: 0;
+  background: color-mix(in srgb, var(--surface-strong) 96%, transparent);
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  z-index: 1;
+}
+
+.data-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.data-table tbody tr:hover {
+  background: var(--accent-ghost);
+}
+
+/* Flags a row whose source failed to resolve (e.g. competition_id === 'ERROR') */
+.data-table tbody tr.stale,
+.table-panel tbody tr.stale {
+  background: var(--danger-soft);
+}
+
+.data-table tbody tr.stale:hover,
+.table-panel tbody tr.stale:hover {
+  background: var(--danger-soft);
+}
+
+.table-link {
+  color: var(--link-color);
+  font-weight: 700;
+}
+
+.table-link:hover {
+  text-decoration: underline;
+}
+
+/* Короткие атомарные значения в таблицах (коды учебных групп, «N курс»,
+   ссылки-действия вроде «Группы →») не переносим по словам. Если места не
+   хватает, таблица прокручивается по горизонтали внутри .table-shell. */
+.nowrap {
+  white-space: nowrap;
+}
+
+.table-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  /* Подписи полей часто несут ссылку или идентификатор одной длинной строкой без
+     пробелов. Без переноса такая строка задаёт колонке min-content шириной с
+     себя, растаскивает сетку полей и выталкивает форму за края модального окна
+     вместе с горизонтальной прокруткой. */
+  overflow-wrap: anywhere;
+}
+
+.summary-card {
+  padding: 18px;
+  display: grid;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.summary-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.summary-value {
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.message-card {
+  padding: 18px;
+}
+
+.message-card pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+}
+
+/* Login */
+.login-shell {
+  min-height: 100vh;
+  min-height: var(--app-height);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--login-bg);
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.login-panel {
+  width: min(100%, 440px);
+  padding: 28px;
+  display: grid;
+  gap: 18px;
+}
+
+.login-copy {
+  color: var(--muted);
+  margin: 6px 0 0;
+}
+
+.login-form {
+  display: grid;
+  gap: 14px;
+}
+
+.form-error,
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.empty-state {
+  padding: 26px;
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--border);
+  background: var(--surface);
+  color: var(--empty-text);
+  text-align: center;
+}
+
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.muted,
+.delta-neutral,
+.trend-meta,
+.trend-empty {
+  color: var(--muted);
+}
+
+/* SVG-текст использует fill вместо color, что важно для тёмной темы. */
+.trend-label,
+.trend-axis {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.compact {
+  display: grid;
+  gap: 10px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px 18px;
+}
+
+.max-settings-grid {
+  grid-template-columns: repeat(2, minmax(260px, 1fr));
+  align-items: stretch;
+}
+
+.section {
+  display: grid;
+  gap: 12px;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  color: var(--heading);
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--heading);
+}
+
+.option-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.option-input {
+  flex: 1;
+}
+
+.opt-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.opt-checkbox input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.check-visual,
+.check-mark {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 10px 16px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  position: relative;
+  color: var(--text);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  border: 2px solid var(--border);
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  user-select: none;
+}
+
+.check-label:hover {
+  border-color: var(--control-border-hover);
+  background: var(--surface-muted);
+}
+
+.check-label:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+}
+
+.check-label .check-mark { display: none; }
+
+.check-label input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.pagination-bar,
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pagination-bar {
+  justify-content: center;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+}
+
+.modal,
+.modal-panel {
+  background: var(--modal-bg);
+  border-radius: var(--radius-xl);
+  padding: 2rem;
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  max-height: calc(var(--app-height) * 0.9);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-strong);
+}
+
+/* Размер окна — это решение о содержимом, а не о конкретном экране, поэтому он
+   живёт модификатором рядом с базой, а не локальным `max-width` в каждой
+   модалке. Узкая — подтверждение и одно-два поля; широкая — сетка полей или
+   таблица. */
+.modal-panel-sm {
+  max-width: 460px;
+}
+.modal-panel-lg {
+  max-width: 760px;
+}
+
+/* Шапка окна: заголовок слева, кнопка закрытия справа. Раньше каждая модалка
+   собирала её сама, и «Закрыть» была то кнопкой, то иконкой. */
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 1.25rem;
+}
+.modal-head .modal-title {
+  margin-bottom: 0;
+}
+
+.modal-title {
+  margin: 0 0 1.25rem;
+  font-size: 1.4rem;
+  color: var(--heading);
+  font-weight: 800;
+}
+
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toggle-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+}
+
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  border-color: var(--error-border) !important;
+  color: var(--error-text);
+}
+
+.delta-positive {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.delta-negative {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Trend charts */
+.trend-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.trend-chart {
+  width: 100%;
+  min-height: 220px;
+}
+
+.trend-empty {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+.trend-grid line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--chart-series-1);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trend-dot {
+  fill: var(--surface);
+  stroke: var(--chart-series-1);
+  stroke-width: 3;
+}
+
+/* Date/time inputs */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--input-border);
+  background: var(--surface-solid);
+  color: var(--heading);
+  padding: 8px 11px;
+  outline: none;
+  font: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  height: 38px;
+  min-width: 160px;
+}
+
+input[type="date"]:focus,
+input[type="time"]:focus,
+input[type="datetime-local"]:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring-field);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+  filter: var(--calendar-icon-filter);
+}
+
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="dark"] input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: var(--calendar-icon-filter);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Свёрнутая боковая панель с одними значками. */
+.sidebar.sidebar-collapsed {
+  width: 76px;
+  flex-basis: 76px;
+  padding: 20px 12px;
+}
+
+.sidebar-collapsed .brand {
+  justify-content: center;
+}
+
+.sidebar-collapsed .brand-copy,
+.sidebar-collapsed .sidebar-section-title,
+.sidebar-collapsed .sidebar-link span {
+  display: none;
+}
+
+.sidebar-collapsed .sidebar-link {
+  justify-content: center;
+  padding: 10px;
+}
+
+/* Sidebar section labels (grouped nav for stats/sender/admin) */
+.sidebar-section-title {
+  margin: 14px 0 4px;
+  padding: 0 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sidebar-muted);
+}
+.sidebar-section-title:first-child {
+  margin-top: 2px;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 1600px) {
+  .page-shell {
+    max-width: none;
+  }
+}
+
+@media (max-width: 1366px) {
+  .chart-grid,
+  .dashboard-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1080px) {
+  .sidebar {
+    position: fixed;
+    z-index: 60;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    box-shadow: var(--shadow-strong);
+  }
+
+  .sidebar.sidebar-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--overlay-bg);
+    z-index: 50;
+  }
+
+  .app-shell {
+    display: block;
+  }
+
+  /* minmax(0, …), а не 1fr: у 1fr нижняя граница — ширина содержимого, и
+     строка кнопок форматирования без переноса раздвигала форму за экран. */
+  .field-grid,
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .page-header,
+  .section-head,
+  .toolbar,
+  .action-row,
+  .button-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .topbar {
+    padding: 12px 16px;
+    flex-wrap: nowrap;
+  }
+
+  .breadcrumb strong {
+    max-width: 46vw;
+  }
+
+  .breadcrumb > .breadcrumb-link,
+  .breadcrumb > svg {
+    display: none;
+  }
+
+  .page-shell {
+    padding: 18px 16px;
+  }
+
+  .dashboard-columns,
+  .metric-grid,
+  .quick-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel,
+  .hero-panel,
+  .login-panel,
+  .stat-card,
+  .summary-card,
+  .message-card,
+  .toolbar,
+  .modal,
+  .modal-panel {
+    border-radius: var(--radius-lg);
+  }
+
+  .modal,
+  .modal-panel {
+    padding: 1.25rem;
+  }
+}
+
+/* ===========================================================================
+   Единая UI-система портала: общие компоненты новой информационной архитектуры
+   (PageHeader, DataTable, FilterBar, RowActions, ProfileHeader, Skeleton,
+   toast, confirm, статусные страницы 403/404, карточки-ссылки).
+   Все цвета берутся из токенов :root, поэтому светлая/тёмная тема работают.
+   =========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- PageHeader --- */
+.page-header-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.page-description { max-width: 75ch; margin: 0; }
+.page-header-actions { flex-wrap: wrap; }
+.page-title { font-size: 1.5rem; }
+
+/* --- Карточки-ссылки / сетки --- */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.card-grid-3 { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.card-grid-4 { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+.link-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--heading);
+  text-decoration: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.link-card:hover { border-color: var(--control-border-hover); background: var(--surface-strong); }
+.link-card h3 { margin: 0 0 2px; font-size: 1rem; }
+.link-card p { margin: 0; }
+.link-card-icon {
+  display: grid; place-items: center;
+  width: 40px; height: 40px; flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--icon-tile-bg); color: var(--icon-tile-text);
+}
+.link-card-compact { padding: 12px 14px; }
+
+/* --- Detail grid (профили) --- */
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 24px; margin: 0; }
+/* На страницах профиля основные данные идут в один столбик (поле под полем). */
+.profile-page .detail-grid { grid-template-columns: 1fr; }
+.detail-grid > div { display: flex; flex-direction: column; gap: 2px; }
+.detail-grid dt { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+.detail-grid dd { margin: 0; color: var(--heading); }
+
+/* --- Статусные страницы 403 / 404 --- */
+.status-page { min-height: 70vh; display: grid; place-items: center; padding: 40px 16px; }
+.status-card { text-align: center; max-width: 460px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* Цифры статус-кода — главный элемент страницы: крупные, акцентным цветом.
+   clamp() держит их читаемыми и на телефоне, и на широком мониторе. */
+.status-code {
+  font-size: clamp(5rem, 20vw, 9rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+.status-title { margin: 0; font-size: 1.4rem; color: var(--heading); }
+.status-text { margin: 0 0 8px; color: var(--muted); }
+
+/* --- ProfileHeader --- */
+.profile-page { display: flex; flex-direction: column; gap: 16px; }
+.profile-header {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+}
+.profile-avatar {
+  display: grid; place-items: center; width: 64px; height: 64px; flex-shrink: 0;
+  border-radius: 50%; background: var(--accent-soft); color: var(--accent-text);
+  font-size: 1.25rem; font-weight: 700; overflow: hidden;
+}
+/* Фото заполняет круг целиком: пропорции сохраняем, лишнее обрезаем. */
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-editor { display: flex; flex-direction: column; gap: 6px; }
+.avatar-editor-error { margin: 0; font-size: 0.85rem; color: var(--danger); }
+.profile-head-copy { flex: 1; min-width: 0; }
+.profile-name { margin: 0; font-size: 1.4rem; color: var(--heading); }
+.profile-subtitle { margin: 2px 0 0; color: var(--muted); }
+.profile-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.profile-meta-item { font-size: 0.85rem; color: var(--muted); }
+.profile-actions { flex-shrink: 0; }
+.profile-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.profile-tab {
+  padding: 10px 14px; border: none; background: none; cursor: pointer;
+  color: var(--muted); font-size: 0.92rem; font-weight: 600;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.profile-tab:hover { color: var(--heading); }
+.profile-tab-active { color: var(--accent-text); border-bottom-color: var(--accent); }
+.profile-section { display: flex; flex-direction: column; gap: 12px; }
+.profile-section-title { margin: 0; font-size: 0.95rem; color: var(--heading); }
+/* Заголовок раздела, идущий сразу за таблицей данных (последняя строка которой —
+   подразделение/статус), иначе визуально сливается с ней. Даём явный разделитель,
+   чтобы «Контактные данные» читались как отдельный блок. */
+.profile-section .detail-grid + .profile-section-title {
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* --- Segment tabs ---
+   Компактный переключатель-«таблетка» внутри узкой колонки: сейчас это выбор
+   мессенджера в боковой панели переписки. Вкладки страницы — это TabNav
+   (`.tab-nav`), и раздел приёмной кампании переведён на него; сюда его
+   возвращать не нужно. */
+.segment-tabs { display: inline-flex; padding: 4px; gap: 4px; background: var(--surface-muted); border-radius: var(--radius-md); margin-bottom: 16px; }
+.segment-tab {
+  padding: 8px 16px; border: none; background: none; cursor: pointer;
+  color: var(--muted); font-weight: 600; font-size: 0.9rem; border-radius: var(--radius-sm);
+}
+.segment-tab-active { background: var(--surface); color: var(--heading); box-shadow: var(--shadow); }
+
+/* --- DataTable: сортировка, пагинация, клик по строке, действия --- */
+.data-table-wrap { display: flex; flex-direction: column; gap: 12px; }
+.th-sortable { cursor: pointer; user-select: none; }
+.th-inner { display: inline-flex; align-items: center; gap: 4px; }
+.row-clickable { cursor: pointer; }
+.row-clickable:hover { background: var(--surface-muted); }
+.cell-actions { text-align: right; }
+/* Счётчик и селектор размера слева, номера страниц справа. */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.pager-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.pager-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.pager-size .table-note { white-space: nowrap; }
+.pager-size .select-menu {
+  flex: 0 0 88px;
+  width: 88px;
+  min-width: 88px;
+}
+.pager-size .select-menu-trigger {
+  height: 32px;
+  min-height: 32px;
+  gap: 6px;
+  padding: 5px 9px;
+}
+.pager-status {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pager-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pager-btn:hover:not(:disabled) { background: var(--surface-muted); }
+.pager-btn:disabled { opacity: 0.4; cursor: default; }
+.pager-page-active,
+.pager-page-active:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+/* Стрелка «назад» — та же иконка, развёрнутая: отдельного глифа в Icon нет. */
+.pager-icon-prev { transform: rotate(180deg); }
+.pager-gap {
+  padding: 0 2px;
+  color: var(--muted);
+  user-select: none;
+}
+
+@media (max-width: 700px) {
+  .pager-nav { margin-left: 0; }
+}
+
+/* --- FilterBar --- */
+.filter-field { margin: 0; min-width: 180px; }
+.filter-search { flex: 1; min-width: 220px; margin: 0; }
+.filter-search-wrap { position: relative; display: flex; align-items: center; }
+.filter-search-icon { position: absolute; left: 10px; color: var(--muted); pointer-events: none; }
+.filter-search .input { padding-left: 32px; }
+.filter-bar .input,
+.filter-bar .select,
+.filter-bar .date-picker-trigger {
+  height: 38px;
+  min-height: 38px;
+}
+.filter-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+.filter-results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.filter-results-text { margin: 0; color: var(--heading); font-size: 0.9rem; }
+.filter-results-reset { flex-shrink: 0; }
+
+@media (max-width: 600px) {
+  .filter-results-bar { align-items: flex-start; }
+  .filter-results-reset span { display: none; }
+}
+
+/* --- RowActions (меню «...») --- */
+.row-actions { position: relative; display: inline-block; }
+.row-actions-menu {
+  position: fixed; z-index: 1500;
+  min-width: 180px; padding: 4px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-strong);
+}
+.row-actions-item {
+  display: block; width: 100%; text-align: left; padding: 8px 10px;
+  border: none; background: none; cursor: pointer; border-radius: var(--radius-sm);
+  color: var(--text); font-size: 0.9rem;
+}
+.row-actions-item:hover { background: var(--surface-muted); }
+.row-actions-item:disabled { color: var(--muted); cursor: not-allowed; }
+.row-actions-danger { color: var(--danger); }
+
+/* --- Toast --- */
+.toast-host { position: fixed; right: 20px; bottom: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; max-width: 380px; }
+.toast {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+  border-radius: var(--radius-md); border: 1px solid var(--border);
+  background: var(--surface); box-shadow: var(--shadow-strong); color: var(--text);
+}
+.toast-message { flex: 1; font-size: 0.9rem; }
+.toast-close { border: none; background: none; cursor: pointer; font-size: 1.1rem; line-height: 1; color: var(--muted); }
+.toast-success { border-left: 3px solid var(--success); }
+.toast-success > svg { color: var(--success); }
+.toast-error { border-left: 3px solid var(--danger); }
+.toast-error > svg { color: var(--danger); }
+.toast-info { border-left: 3px solid var(--accent); }
+.toast-info > svg { color: var(--accent); }
+.toast-enter-active, .toast-leave-active { transition: opacity 0.2s, transform 0.2s; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateX(20px); }
+
+/* --- Confirm dialog --- */
+/* Подтверждение вызывается и из уже открытого модального окна (сброс паролей в
+   экспорте). Оба окна телепортируются в body, и при равном z-index выигрывает то,
+   что смонтировано позже, — то есть окно экспорта, а не подтверждение над ним. */
+.confirm-overlay { z-index: 200; }
+.confirm-panel { max-width: 420px; }
+.confirm-message { margin: 0 0 8px; color: var(--text); }
+.confirm-actions { justify-content: flex-end; }
+
+/* --- Skeleton --- */
+.skeleton-wrap { display: flex; flex-direction: column; gap: 10px; }
+.skeleton { position: relative; overflow: hidden; background: var(--surface-muted); border-radius: var(--radius-sm); }
+.skeleton::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, var(--surface-strong), transparent);
+  transform: translateX(-100%); animation: skeleton-shimmer 1.4s infinite;
+}
+@keyframes skeleton-shimmer { 100% { transform: translateX(100%); } }
+.skeleton-line { height: 14px; width: 100%; }
+.skeleton-row { height: 44px; width: 100%; }
+.skeleton-block { height: 160px; width: 100%; }
+.skeleton-avatar { width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; }
+.skeleton-profile { display: flex; gap: 18px; align-items: center; }
+.skeleton-profile-copy { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; } }
+
+/* --- Status tiles (админ-дашборд) --- */
+.status-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 12px; }
+.status-tile { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
+.status-ok { background: var(--success); }
+.status-tile-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+.status-tile-value { color: var(--heading); font-weight: 600; }
+
+/* Адаптивная таблица: на телефоне каждая строка — карточка.
+   Ячейка — «подпись колонки слева, значение справа». Подпись берётся из
+   data-label: DataTable ставит его сам, самописные таблицы — вручную.
+   Ячейка остаётся блочной, а подпись плавает слева: во flex-ячейке ссылка и чип
+   рядом с ней разъезжались по краям как отдельные элементы.
+   Класс td-primary — заголовок карточки во всю ширину и без подписи
+   (Column.mobile = 'primary'), td-hidden-phone — вторичная колонка, которую на
+   телефоне не показываем.
+   Таблицы, которые карточками не читаются (матрицы прав, сравнение по годам),
+   помечены .table-scroll-x: они остаются таблицей и прокручиваются вбок внутри
+   своей рамки, а первая колонка при этом стоит на месте. */
+@media (max-width: 760px) {
+  .table-shell:has(> .data-table:not(.table-scroll-x)) {
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .data-table:not(.table-scroll-x) { min-width: 0; }
+  .data-table:not(.table-scroll-x),
+  .data-table:not(.table-scroll-x) tbody { display: block; }
+  .data-table:not(.table-scroll-x) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .data-table:not(.table-scroll-x) tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 6px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .data-table:not(.table-scroll-x) tbody tr:hover,
+  .data-table:not(.table-scroll-x) .row-clickable:hover { background: var(--surface); }
+  .data-table:not(.table-scroll-x) .row-clickable:active { background: var(--surface-muted); }
+  .data-table:not(.table-scroll-x) td {
+    display: block;
+    padding: 6px 14px;
+    border: none;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .data-table:not(.table-scroll-x) td::before {
+    content: attr(data-label);
+    float: left;
+    max-width: 45%;
+    margin-right: 12px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.6;
+    text-align: left;
+  }
+  .data-table:not(.table-scroll-x) td::after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+  .data-table:not(.table-scroll-x) td:not([data-label])::before,
+  .data-table:not(.table-scroll-x) td[data-label=""]::before { content: none; }
+  .data-table:not(.table-scroll-x) td.td-primary {
+    padding-top: 8px;
+    color: var(--heading);
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  .data-table:not(.table-scroll-x) td.td-primary::before { content: none; }
+  /* Колонка с длинным текстом (описание события, текст сообщения, перечень
+     подразделений): подпись сверху, значение — во всю ширину карточки и влево.
+     Прижатый вправо абзац рвался по правому краю и читался хуже всего. */
+  .data-table:not(.table-scroll-x) td.td-block { text-align: left; }
+  .data-table:not(.table-scroll-x) td.td-block::before {
+    float: none;
+    display: block;
+    max-width: none;
+    margin: 0 0 2px;
+  }
+  .data-table td.td-hidden-phone { display: none; }
+  .data-table:not(.table-scroll-x) .cell-actions {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .data-table:not(.table-scroll-x) .cell-actions::before { content: none; }
+  /* У строки без доступных действий ячейка приходит пустой: на телефоне от неё
+     оставалась полоска с разделителем внизу карточки. */
+  .data-table:not(.table-scroll-x) .cell-actions:empty { display: none; }
+  .data-table .cell-actions .action-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .data-table-expanded td { text-align: left; }
+
+  .table-scroll-x th:first-child,
+  .table-scroll-x td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+  .table-scroll-x th:first-child { z-index: 2; }
+}
+
+/* Сортировка карточек: заголовков колонок на телефоне нет, поэтому колонка
+   выбирается списком, а направление — кнопкой рядом. */
+.data-table-sort { display: flex; gap: 8px; }
+.data-table-sort .select-menu { flex: 1 1 auto; min-width: 0; }
+.data-table-sort .icon-btn { width: 44px; height: 44px; }
+.pager-compact {
+  padding: 0 10px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Единая оболочка: полноширинный хедер + опциональный сайдбар (AppLayout).
+   Компактнее и легче прежней двухоболочечной раскладки.
+   ========================================================================== */
+:root { --header-h: 56px; }
+@media (pointer: coarse) {
+  :root { --header-h: 57px; }
+}
+
+.app-shell {
+  min-height: 100vh;
+  min-height: var(--app-height);
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Хедер --- */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  /* Непрозрачный фон: полупрозрачный хедер с backdrop-filter пропускал сквозь
+     себя прокручиваемый контент, из-за чего казалось, что «хедер листается». */
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.app-header-inner {
+  min-height: calc(var(--header-h) - 1px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 20px;
+}
+.app-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--heading);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+/* Плашку и глиф рисует сам BrandMark, поэтому здесь остаётся только размер. */
+.app-logo-mark {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.app-logo-text { font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+
+/* Хедер в три зоны: лого слева, навигация по центру, действия справа. Боковые
+   зоны растут поровну (flex:1 с базой 0), поэтому центральная навигация
+   оказывается по центру всего хедера, а не в остатке после лого. */
+.app-header-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+/* Логотип и кнопка меню раздела тоже не сжимаются: иначе при нехватке места они
+   налезали на первые вкладки. */
+.app-header-left { justify-content: flex-start; min-width: max-content; }
+/* Правая часть не сжимается ниже своего содержимого: при нехватке места (узкий
+   ноутбук, планшет в ландшафте) кнопка темы вылезала из своей половины и
+   налезала на полосу вкладок. Сжимается полоса вкладок — у неё своя
+   горизонтальная прокрутка, а ширина имени в блоке пользователя ограничена. */
+.app-header-right { justify-content: flex-end; min-width: max-content; }
+
+/* Вкладки-разделы */
+.app-tabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  /* safe center — для случая, когда вкладки не помещаются: при обычном center
+     часть полосы уезжает за левый край и не доскролливается. Браузеры без
+     поддержки ключевого слова оставляют center из строки выше. */
+  justify-content: safe center;
+  gap: 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.app-tabs::-webkit-scrollbar { display: none; }
+/* Секционные ссылки хедера: без плашки и бордера, смена цвета при наведении,
+   акцентная активная вкладка с полоской снизу. */
+.app-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 6px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  transition: color 0.15s ease;
+}
+.app-tab:not(.app-tab-locked):hover {
+  color: var(--heading);
+  text-decoration: none;
+}
+.app-tab-active,
+.app-tab-active:hover { color: var(--accent-text); text-decoration: none; }
+.app-tab-active::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -7px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.app-tab-locked { color: var(--muted); opacity: 0.6; cursor: not-allowed; }
+.app-tab-lock { opacity: 0.8; }
+/* Красная точка на вкладке «Диалоги»: в одной из переписок вызвали
+   администратора и ещё не ответили. Счётчик не показываем -- важен сам факт. */
+.app-tab-alert {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.app-header-actions { display: flex; align-items: center; gap: 10px; }
+.app-header-burger { display: none; }
+
+/* Блок пользователя + выпадающее меню */
+.app-user { position: relative; }
+.app-user-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 5px;
+  min-height: 38px;
+  /* Овал, а не скругление токеном: блок пользователя — единственная
+     «таблетка» в шапке и читается как аватар с подписью, а не как кнопка. */
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-solid);
+  color: var(--text);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.app-user-trigger:hover { border-color: var(--control-border-hover); }
+.app-user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.app-user-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.app-user-copy { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; min-width: 0; }
+.app-user-name { font-size: 0.86rem; font-weight: 700; color: var(--heading); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-user-role { font-size: 0.72rem; color: var(--muted); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-user-caret { color: var(--muted); flex-shrink: 0; }
+
+.app-user-backdrop { position: fixed; inset: 0; z-index: 40; }
+.user-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 41;
+  min-width: 210px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-strong);
+  display: grid;
+  gap: 2px;
+}
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  /* Пункт-кнопка «Выйти» — обычный <button>: убираем дефолтную светло-серую
+     обводку и фон, чтобы он выглядел как ссылки-пункты «Профиль»/«Настройки». */
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.9rem;
+  text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.user-menu-item:hover { background: var(--surface-muted); color: var(--heading); }
+.user-menu-sep { height: 1px; background: var(--border); margin: 4px 2px; }
+.user-menu-danger { color: var(--danger); }
+.user-menu-danger:hover { color: var(--danger); background: var(--danger-soft); }
+
+/* --- Тело: сайдбар + контент --- */
+.app-body { display: flex; flex: 1; min-height: 0; align-items: flex-start; }
+.app-body .sidebar {
+  width: 224px;
+  flex: 0 0 224px;
+  padding: 12px 10px;
+  gap: 4px;
+  position: sticky;
+  top: var(--header-h);
+  height: calc(100vh - var(--header-h));
+  height: calc(var(--app-height) - var(--header-h));
+}
+.app-body .page-shell { padding: 20px; gap: 16px; }
+.app-body-plain .page-shell { max-width: 1200px; }
+
+/* Рабочий экран на всю высоту (узел навигации с `fullHeight`, например диалоги):
+   оболочка ровно в видимую высоту под шапкой, страница забирает всё под крошками,
+   а прокручиваются её колонки. Ширина — общая 1600px, а не 1200px страниц без
+   сайдбара: колонкам переписки узкая полоса посреди экрана только мешает.
+   Уже 900px такие страницы задают высоту сами — там свои таб-бар и отступы. */
+@media (min-width: 901px) {
+  .app-body .page-shell-fill {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--header-h));
+    height: calc(var(--app-height) - var(--header-h));
+    max-width: 1600px;
+  }
+  .page-shell-fill > .page {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+/* Компактнее общие блоки страниц и рабочие таблицы. 14x18px из базового правила
+   оставляло таблицы визуально тяжелее остальных поверхностей, но одинаковый со
+   строками ритм делал шапку слишком низкой: у шапки вертикальный отступ —
+   середина между прежним (14px) и строчным (9px). */
+.page { gap: 16px; }
+.page-header { gap: 12px; }
+.data-table th,
+.data-table td,
+.table-panel th,
+.table-panel td { padding: 9px 12px; }
+.data-table th,
+.table-panel th { padding: 12px; }
+
+/* --- Горизонтальные вкладки детальной страницы (GitHub-style) --- */
+.tab-nav {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab-nav::-webkit-scrollbar { display: none; }
+/* Оформлены так же, как вкладки в профилях (.profile-tab): активная — акцентный
+   цвет текста + акцентное подчёркивание. */
+.tab-nav-item {
+  position: relative;
+  min-height: 38px;
+  padding: 8px 12px;
+  /* Убираем стандартное оформление кнопки и оставляем акцентное подчёркивание. */
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.tab-nav-item:hover { color: var(--heading); }
+.tab-nav-item-active { color: var(--accent-text); border-bottom-color: var(--accent); }
+
+/* Верхняя строка детальной страницы (кнопка «назад»). */
+.detail-topbar { display: flex; align-items: center; gap: 10px; }
+
+/* Компактные иконочные кнопки действий в строке таблицы. */
+.icon-btn-sm { width: 32px; height: 32px; border-radius: var(--radius-sm); }
+.icon-btn-danger:hover { border-color: var(--danger); color: var(--danger); }
+.row-actions { display: inline-flex; gap: 6px; }
+
+/* --- Адаптив хедера/сайдбара --- */
+@media (max-width: 1080px) {
+  .app-header-burger { display: inline-flex; }
+  .app-body .sidebar {
+    position: fixed;
+    top: var(--header-h);
+    left: 0;
+    bottom: 0;
+    height: auto;
+    width: min(280px, calc(100vw - 48px));
+    z-index: 45;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+  .app-body .sidebar.sidebar-open { transform: translateX(0); }
+  .sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: var(--header-h) 0 0 0;
+    background: var(--overlay-bg);
+    z-index: 44;
+  }
+}
+@media (max-width: 720px) {
+  .app-user-copy { display: none; }
+  .app-header-inner { gap: 12px; padding: 8px 14px; }
+  .app-logo-text { display: none; }
+}
+
+/* ==========================================================================
+   Телефон (≤760px): компактная шапка, лента подменю раздела, нижний таб-бар и
+   листы снизу. Разметку переключает AppLayout по useBreakpoint().isPhone, здесь
+   только геометрия. Отступы от краёв учитывают safe-area: вырез, полосу жестов
+   и панели мессенджера в мини-приложении.
+   ========================================================================== */
+
+/* Таб-бар на экране: контент, липкие панели и уведомления отступают на его
+   высоту. AppLayout ставит класс, только пока таб-бар показан. */
+:root.has-tabbar { --chrome-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom)); }
+
+/* Стрелка «назад» с подписью родительского экрана, как в нативных приложениях:
+   подпись заранее говорит, куда вернёт кнопка. */
+.app-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  margin-left: -8px;
+  padding: 0 10px 0 6px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+.app-back svg { flex-shrink: 0; }
+.app-back:active { background: var(--accent-ghost); }
+.app-back-label,
+.app-header-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-header-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--heading);
+}
+.user-menu-identity {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Лента подменю раздела: те же пункты, что в сайдбаре, одной прокручиваемой
+   строкой. Живёт внутри липкой шапки и уезжает вместе с ней. */
+.section-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left));
+}
+.section-strip::-webkit-scrollbar { display: none; }
+.section-strip-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.section-strip-link-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* Нижний таб-бар. Высота — токен, чтобы остальные могли от него отступать. */
+.mobile-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: calc(var(--bottom-nav-h) + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.mobile-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-decoration: none;
+}
+.mobile-tab svg { flex-shrink: 0; }
+.mobile-tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-tab-active { color: var(--accent-text); }
+.mobile-tab-active svg { color: var(--accent); }
+.mobile-tab-alert {
+  position: absolute;
+  top: 7px;
+  left: calc(50% + 7px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* --- BottomSheet (components/ui/BottomSheet.vue) ---
+   Выше модалок и подтверждения: лист выбора открывается и из них. */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-top: calc(var(--safe-top) + 24px);
+  background: var(--overlay-bg);
+}
+.sheet-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  padding-bottom: var(--safe-bottom);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--modal-bg);
+  box-shadow: var(--shadow-strong);
+  outline: none;
+}
+.sheet-handle {
+  flex-shrink: 0;
+  width: 36px;
+  height: 4px;
+  margin: 8px auto 2px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px calc(12px + var(--safe-right)) 8px calc(16px + var(--safe-left));
+}
+.sheet-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+.sheet-close { border-color: transparent; }
+.sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px calc(12px + var(--safe-right)) 14px calc(12px + var(--safe-left));
+}
+.sheet-foot {
+  display: flex;
+  gap: 10px;
+  padding: 12px calc(16px + var(--safe-right)) 12px calc(16px + var(--safe-left));
+  border-top: 1px solid var(--border);
+}
+.sheet-foot .btn { flex: 1; }
+.sheet-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.sheet-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.98rem;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.sheet-option svg { flex-shrink: 0; color: var(--muted); }
+.sheet-option:hover,
+.sheet-option:active,
+.sheet-option.is-highlighted { background: var(--surface-muted); }
+.sheet-option.is-selected { color: var(--heading); font-weight: 600; }
+.sheet-option.is-selected svg { color: var(--accent); }
+.sheet-option:disabled,
+.sheet-option.is-disabled { color: var(--muted); opacity: 0.6; cursor: not-allowed; }
+.sheet-option-danger,
+.sheet-option-danger svg { color: var(--danger); }
+.sheet-option-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sheet-option .sheet-option-check { margin-left: auto; color: var(--accent); }
+.sheet-enter-active,
+.sheet-leave-active,
+.sheet-enter-active .sheet-panel,
+.sheet-leave-active .sheet-panel { transition: opacity 0.22s ease, transform 0.22s ease; }
+.sheet-enter-from,
+.sheet-leave-to { opacity: 0; }
+.sheet-enter-from .sheet-panel,
+.sheet-leave-to .sheet-panel { transform: translateY(100%); }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-enter-active,
+  .sheet-leave-active,
+  .sheet-enter-active .sheet-panel,
+  .sheet-leave-active .sheet-panel { transition: none; }
+}
+
+@media (max-width: 760px) {
+  :root { --header-h: 57px; }
+  .app-header { padding-top: var(--safe-top); }
+  .app-header-inner {
+    gap: 10px;
+    padding: 6px calc(10px + var(--safe-right)) 6px calc(12px + var(--safe-left));
+  }
+  /* Вкладок по центру нет — левая зона забирает всё место под заголовок. */
+  /* На телефоне в левой части — название раздела: ему, наоборот, нужно сжиматься
+     и обрезаться, вкладок рядом нет. */
+  .app-shell-phone .app-header-left { flex: 1 1 auto; min-width: 0; }
+  .app-shell-phone .app-header-right { flex: 0 0 auto; }
+  .app-shell-phone .app-logo { flex-shrink: 1; min-width: 0; }
+  .app-user-trigger { padding: 4px; }
+  .app-user-caret { display: none; }
+
+  .app-body .page-shell {
+    gap: 14px;
+    padding: 14px calc(12px + var(--safe-right)) calc(var(--chrome-bottom) + 20px) calc(12px + var(--safe-left));
+  }
+
+  /* Раздел уже назван в шапке, поэтому заголовок страницы скромнее десктопного. */
+  .page-title { font-size: 1.45rem; }
+
+  .toast-host {
+    left: calc(12px + var(--safe-left));
+    right: calc(12px + var(--safe-right));
+    bottom: calc(var(--chrome-bottom) + 12px);
+    max-width: none;
+  }
+
+  /* Модальные окна становятся листом снизу: окно по центру на телефоне
+     оставляет по краям полоски фона и уезжает под экранную клавиатуру. */
+  .modal-overlay {
+    align-items: flex-end;
+    padding: calc(var(--safe-top) + 24px) 0 0;
+  }
+  .modal,
+  .modal-panel {
+    width: 100%;
+    max-width: none;
+    max-height: 100%;
+    padding: 1.25rem calc(1rem + var(--safe-right)) calc(1.25rem + var(--safe-bottom)) calc(1rem + var(--safe-left));
+    border-bottom: none;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+
+  /* Мини-приложение: своей шапки нет (её рисует мессенджер), и контент сам
+     отступает от верхней безопасной зоны. Лента подменю, если есть, стоит
+     сверху уже со своим отступом. */
+  .app-shell-bare .app-header { background: var(--bg); border-bottom: none; }
+  .app-shell-bare .section-strip { padding-top: 10px; }
+  .app-shell-headless { --header-h: 0px; }
+  .app-shell-headless .page-shell { padding-top: calc(14px + var(--safe-top)); }
+
+  /* Панель форматирования — одной прокручиваемой строкой, а не в три ряда
+     над полем ввода. */
+  .msg-editor-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .msg-editor-toolbar::-webkit-scrollbar { display: none; }
+  .msg-editor-btn,
+  .msg-editor-sep { flex-shrink: 0; }
+}
+
+/* ==========================================================================
+   Выпадающие списки (native <select>): единый вид с кастомной стрелкой-шевроном
+   вместо разнородной нативной. Все селекты приложения помечены классом .select.
+   Блок размещён в конце файла, чтобы перекрыть частные правила формы
+   (.button-row select с appearance:auto и фоном-заливкой).
+   ========================================================================== */
+.select,
+.form-grid select,
+.button-row select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  /* Место справа под стрелку. */
+  padding-right: 40px;
+  /* Стрелка задаётся background-image (не shorthand), чтобы не сбрасывать
+     background-color, заданный базовыми правилами. Цвет обводки — как --muted. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 16px 16px;
+}
+
+/* Стрелка в тёмной теме — светлее (--muted тёмной темы). */
+[data-theme="dark"] .select,
+[data-theme="dark"] .form-grid select,
+[data-theme="dark"] .button-row select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2393989f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.select:hover,
+.form-grid select:hover,
+.button-row select:hover {
+  border-color: var(--control-border-hover);
+}
+
+.select:disabled,
+.form-grid select:disabled,
+.button-row select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Открытый список опций — тематические цвета (учитывается Chromium/Windows). */
+.select option,
+.form-grid select option,
+.button-row select option {
+  background: var(--surface-solid);
+  color: var(--heading);
+}
+
+/* ==========================================================================
+   SelectMenu — кастомный выпадающий список (компонент ui/SelectMenu.vue).
+   Триггер наследует облик поля от .select; список опций рисуется своей
+   тематической панелью (в отличие от нативного <select>, где список — ОС/браузер).
+   Панель выносится в <body> (Teleport) и позиционируется fixed по триггеру.
+   ========================================================================== */
+.select-menu {
+  display: block;
+  width: 100%;
+}
+
+/* Кнопка-триггер: та же геометрия/бордер/фон, что и у поля .select, но без
+   фоновой стрелки — вместо неё рисуем вращающийся шеврон-иконку. */
+.select.select-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding-right: 13px;
+  background-image: none;
+}
+
+.select-menu-value {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-menu-value.is-placeholder {
+  color: color-mix(in srgb, var(--muted) 85%, transparent);
+}
+
+.select-menu-caret {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+.select-menu-open .select-menu-caret {
+  transform: rotate(180deg);
+}
+.select-menu-open .select-menu-trigger {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring-tight);
+}
+
+/* Прозрачный слой для закрытия по клику вне списка. */
+.select-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1499;
+  background: transparent;
+}
+
+.select-menu-panel {
+  position: fixed;
+  z-index: 1500;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-strong);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: select-menu-in 0.13s ease;
+}
+
+@keyframes select-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.select-menu-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 0.94rem;
+  line-height: 1.3;
+  cursor: pointer;
+  user-select: none;
+}
+.select-menu-option-label {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-menu-option.is-highlighted {
+  background: var(--surface-muted);
+}
+.select-menu-option.is-selected {
+  color: var(--heading);
+  font-weight: 600;
+}
+.select-menu-check {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.select-menu-option.is-disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.select-menu-option.is-disabled.is-highlighted {
+  background: transparent;
+}
+
+/* ==========================================================================
+   DatePicker — единый календарь приложения. Нативное окно input[type="date"]
+   рисуется браузером/ОС и не поддерживает полноценную стилизацию, поэтому
+   календарные поля используют собственную тематическую панель через Teleport.
+   ========================================================================== */
+.date-picker {
+  display: block;
+  width: 100%;
+}
+
+.date-picker-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 6px 5px 13px;
+  border-color: var(--input-border);
+  text-align: left;
+  background-image: none;
+}
+
+.select.date-picker-trigger {
+  background-image: none;
+}
+
+.date-picker-trigger.is-placeholder {
+  color: color-mix(in srgb, var(--muted) 85%, transparent);
+}
+
+.date-picker-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date-picker-icon {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  /* Иконка была зашита белой при прозрачном фоне, то есть в светлой теме
+     ложилась белым на белую поверхность поля и просто не отображалась. */
+  color: var(--muted);
+}
+
+/* Наведение и раскрытый календарь намеренно без кольца — оно тут только
+   мешает. Но :focus-visible исключён из этого правила: клавиатурный фокус
+   обязан быть виден, раньше он здесь гасился вместе с hover. */
+.date-picker-trigger:hover,
+.date-picker-trigger:focus,
+.date-picker-open .date-picker-trigger {
+  border-color: var(--input-border);
+  box-shadow: none;
+}
+
+/* Кнопка-триггер выглядит и стоит в форме как поле, поэтому и кольцо у неё
+   полевое (--focus-ring-field), а не нейтральное кнопочное: иначе соседние
+   «Дата» и «Комментарий» в одной строке подсвечиваются по-разному. */
+.date-picker-trigger:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring-field);
+}
+
+.date-picker-backdrop {
+  position: fixed;
+  z-index: 1499;
+  inset: 0;
+  background: transparent;
+}
+
+.date-picker-panel {
+  position: fixed;
+  z-index: 1500;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: var(--shadow-strong);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: select-menu-in 0.13s ease;
+}
+
+.date-picker-header {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--heading);
+  text-align: center;
+}
+
+.date-picker-header strong {
+  font-size: 0.96rem;
+  text-transform: capitalize;
+}
+
+.date-picker-nav,
+.date-picker-day,
+.date-picker-action {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.date-picker-nav {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+}
+
+.date-picker-nav:first-child svg {
+  transform: rotate(180deg);
+}
+
+.date-picker-nav:hover,
+.date-picker-nav:focus-visible {
+  background: var(--surface-muted);
+  color: var(--heading);
+}
+
+.date-picker-nav:focus-visible {
+  box-shadow: var(--focus-ring-tight);
+}
+
+.date-picker-weekdays,
+.date-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.date-picker-weekdays {
+  margin-bottom: 4px;
+}
+
+.date-picker-weekdays span {
+  padding: 5px 0;
+  color: var(--muted);
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.date-picker-day {
+  display: grid;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-picker-day:hover,
+.date-picker-day:focus-visible {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+  outline: none;
+}
+
+/* Отдельно от hover: при выборе даты с клавиатуры подсветка «как при наведении»
+   не показывает, на какой ячейке находится курсор. */
+.date-picker-day:focus-visible {
+  box-shadow: var(--focus-ring-tight);
+}
+
+.date-picker-day.is-outside {
+  color: color-mix(in srgb, var(--muted) 58%, transparent);
+}
+
+.date-picker-day.is-today {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 800;
+}
+
+.date-picker-day.is-selected {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+}
+
+.date-picker-day:disabled {
+  cursor: not-allowed;
+  opacity: 0.28;
+}
+
+.date-picker-time {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.date-picker-time input[type="time"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.date-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.date-picker-footer-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.date-picker-action {
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.date-picker-action:hover,
+.date-picker-action:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.date-picker-action:focus-visible {
+  box-shadow: var(--focus-ring-tight);
+}
+
+.date-picker-action.is-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.date-picker-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ==========================================================================
+   Тач-устройства. Блок стоит в конце файла намеренно: он перекрывает размеры,
+   заданные выше для мыши, и не должен проигрывать им по порядку.
+   ========================================================================== */
+
+/* Касание подсвечивается мягким тоном акцента, а не системной серой плашкой, и
+   не ждёт двойного тапа для зума (задержка перед click на старых WebView). */
+a,
+button,
+label,
+summary,
+[role="button"] {
+  -webkit-tap-highlight-color: var(--accent-ghost);
+  touch-action: manipulation;
+}
+
+/* Палец крупнее курсора: мелкие кнопки, удобные мышью (32px), на тач-экране
+   промахиваются. 40–44px — нижняя граница, при которой соседние кнопки не
+   задеваются. */
+@media (pointer: coarse) {
+  /* Базовый размер кнопок и полей — 38px: он рассчитан на мышь. На тач-экране
+     всё, по чему нажимают, поднимается до 44px; правила ниже уточняют размер
+     для отдельных мелких элементов и потому идут после. */
+  .btn,
+  .input,
+  .textarea,
+  .select,
+  .file-input,
+  .date-picker-trigger,
+  .select-menu-trigger,
+  .tab-nav-item,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select {
+    min-height: 44px;
+  }
+  .btn-sm { min-height: 40px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .filter-bar .input,
+  .filter-bar .select,
+  .filter-bar .date-picker-trigger,
+  .filter-sheet-controls .input,
+  .filter-sheet-controls .select,
+  .filter-sheet-controls .date-picker-trigger {
+    height: 44px;
+    min-height: 44px;
+  }
+  .pager-btn { min-width: 40px; height: 40px; }
+  .pager-size .select-menu-trigger { height: 40px; min-height: 40px; }
+  .icon-btn-sm { width: 40px; height: 40px; }
+  .msg-editor-btn { width: 40px; height: 40px; }
+  .date-picker-header { grid-template-columns: 44px 1fr 44px; }
+  .date-picker-nav { width: 44px; height: 44px; }
+  .date-picker-action { min-height: 40px; padding: 8px 12px; }
+  .select-menu-option { padding: 12px; }
+  .row-actions-item { padding: 12px; }
+  .user-menu-item { padding: 12px 10px; }
+}
+
+/* На тач-экране :hover «залипает» после касания: карточка, приподнятая при
+   наведении, так и остаётся сдвинутой. Сдвиг — украшение для мыши. */
+@media (hover: none) {
+  .link-card:hover,
+  .summary-card:hover {
+    transform: none;
+  }
+}
+
+/* iOS увеличивает страницу при фокусе на поле со шрифтом мельче 16px и не
+   возвращает масштаб обратно. */
+@media (max-width: 760px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea,
+  .input,
+  .textarea,
+  .select {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* ==========================================================================
+   Общие компоненты на телефоне: фильтры в листе, календарь-лист, пагинация,
+   липкие кнопки модальных окон.
+   ========================================================================== */
+
+/* Фильтры страницы уходят в лист, в строке остаются поиск и кнопка «Фильтры». */
+.filter-toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  min-height: 44px;
+}
+.filter-toggle-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.filter-sheet-controls { display: grid; gap: 14px; }
+.filter-sheet-controls .field { min-width: 0; margin: 0; }
+/* Подписи фильтров в строке спрятаны (там их заменяет placeholder), а в листе
+   поля стоят столбиком, и без подписей непонятно, где что. */
+.filter-sheet-controls .field-label.sr-only {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0 0 4px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+
+/* Календарь на телефоне — лист снизу во всю ширину. Геометрия поповера у поля
+   (updatePosition) в этом режиме не считается. */
+.date-picker-backdrop.is-sheet { background: var(--overlay-bg); }
+.date-picker-panel.is-sheet {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: calc(100% - var(--safe-top) - 24px);
+  padding: 4px calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  border-bottom: none;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  animation: sheet-in 0.22s ease;
+}
+.date-picker-panel.is-sheet > :not(.sheet-handle) {
+  width: 100%;
+  max-width: 420px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .date-picker-panel.is-sheet { animation: none; }
+}
+
+@media (max-width: 760px) {
+  .filter-search { min-width: 0; }
+  .filter-bar-phone { flex-wrap: nowrap; }
+  .filter-bar .input,
+  .filter-bar .select,
+  .filter-bar .date-picker-trigger,
+  .filter-sheet-controls .input,
+  .filter-sheet-controls .select,
+  .filter-sheet-controls .date-picker-trigger {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .pager { justify-content: space-between; gap: 10px; }
+  .pager-nav { margin-left: auto; }
+
+  /* Кнопки шапки страницы и липкой панели действий — в ряд с переносом, а не
+     столбиком: три кнопки во всю ширину одна под другой занимали треть экрана. */
+  .page-header-actions,
+  .sticky-actions.action-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .page-header-actions > .btn,
+  .sticky-actions.action-row > .btn {
+    flex: 1 1 auto;
+  }
+
+  /* «← К списку» над карточкой дублирует стрелку «назад» в шапке телефона. */
+  .app-shell-phone .detail-topbar { display: none; }
+
+  /* Заголовок блока и компактное действие рядом с ним остаются в одной строке:
+     из-за переноса кнопка («Все», «Весь журнал») уезжала под заголовок к левому
+     краю и читалась как часть содержимого блока. */
+  .section-head:has(> .btn-sm) {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .section-head:has(> .btn-sm) > :first-child { min-width: 0; }
+  .section-head:has(> .btn-sm) > .btn-sm { flex-shrink: 0; }
+
+  /* Строка кнопок — в ряд с переносом, как и действия шапки страницы: столбик
+     из трёх кнопок во всю ширину занимал треть экрана. Поле с подписью внутри
+     строки занимает её целиком: из-за `align-self: end` из общего правила оно
+     вставало у правого края и не совпадало ни с кнопками, ни с заголовком. */
+  .button-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .button-row > .btn,
+  .button-row > .select,
+  .button-row > select { flex: 1 1 140px; }
+  .button-row > .field,
+  .button-row > .toolbar-field {
+    flex: 1 1 100%;
+    align-self: stretch;
+  }
+
+  /* Карточка человека: ФИО рядом с фото, действия — отдельной строкой. В одной
+     строке с кнопками `.profile-head-copy` сжимался до нескольких десятков
+     пикселей, ФИО переносилось по одному слову и налезало на кнопку. */
+  .profile-header { padding: 16px; gap: 12px 14px; }
+  .profile-head-copy { flex: 1 1 150px; }
+  .profile-name { font-size: 1.25rem; overflow-wrap: anywhere; }
+  .profile-actions { flex: 1 0 100%; }
+  .profile-actions.action-row { flex-direction: row; flex-wrap: wrap; }
+  .profile-actions .btn { flex: 1 1 auto; }
+
+  /* Кнопки модального окна прилипают к низу листа: в длинной форме до них иначе
+     приходится долистывать, а экранная клавиатура закрывает их совсем.
+     Отрицательный margin растягивает панель кнопок на нижний отступ листа,
+     чтобы под ней не просвечивал прокручиваемый контент. */
+  .modal-panel > .action-row:last-child,
+  .modal-panel > form > .action-row:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-bottom: calc(-1.25rem - var(--safe-bottom));
+    padding: 12px 0 calc(1.25rem + var(--safe-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--modal-bg);
+  }
+}

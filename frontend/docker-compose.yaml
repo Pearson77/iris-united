@@ -1,0 +1,14 @@
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE:-irip24/frontend:local}
+    build: .
+    restart: unless-stopped
+    ports:
+      - "7777:7777"
+    volumes:
+      # Runtime DNS nginx не читает /etc/hosts. В автономном режиме используем
+      # статические upstream'ы, чтобы сработали записи extra_hosts ниже.
+      - ./nginx.upstreams.static.conf:/etc/nginx/iris-upstreams.conf:ro
+    extra_hosts:
+      - "api-gateway:${API_GATEWAY_ADDR:-host-gateway}"
+      - "docs-site:${DOCS_SITE_ADDR:-host-gateway}"

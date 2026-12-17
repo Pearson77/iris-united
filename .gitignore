@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv*/
+__pycache__/
+*.pyc
+*.sqlite*
+node_modules/
+dist/
+*.pem
+*.key
+*.dump
+*.xlsx
+*.csv

@@ -1,0 +1,34 @@
+x-mkdocs: &mkdocs
+  image: squidfunk/mkdocs-material:9.5.49
+  working_dir: /docs
+  volumes:
+    - .:/docs
+
+services:
+  docs:
+    <<: *mkdocs
+    command: ["serve", "--dev-addr", "0.0.0.0:8000"]
+    ports:
+      - "127.0.0.1:8001:8000"
+
+  docs-build:
+    <<: *mkdocs
+    profiles:
+      - "tools"
+    command: ["build", "--strict"]
+
+  docs-site:
+    image: nginx:1.27-alpine
+    container_name: docs-site
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8002:8002"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      # Внутри контейнера сайт лежит по тому же пути, что и в публичном адресе.
+      - ./site:/usr/share/nginx/html/docs:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8002/docs/"]
+      interval: 15s
+      timeout: 3s
+      retries: 5

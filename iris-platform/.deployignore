@@ -1,0 +1,28 @@
+.git/
+.github/
+.deployignore
+
+.venv/
+.venv-docs/
+.venv-test/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.idea/
+.vscode/
+*.log
+
+# Секретов у репозитория нет, но локальный .env всё равно не должен уезжать.
+.env
+*.db
+
+# Собранный сайт живёт только на сервере: его строит mkdocs в деплое, уже после
+# rsync. Исключение обязательно — каталог создаёт контейнер сборки от root, и
+# rsync --delete не смог бы вычистить его содержимое.
+site/

@@ -1,0 +1,73 @@
+Birthday sender candidate — isolated, not deployed
+
+Required users-service contract (not implemented by this sender module):
+GET /internal/birthdays/candidates?on=YYYY-MM-DD
+GET /internal/birthdays/candidates/{canonical_profile_id}?on=YYYY-MM-DD
+Both require X-Internal-Token and return {"items": [...]}.
+Each item represents one permitted current study-group membership:
+profile_id, first_name, last_name, birth_date (ISO date),
+birthday_greetings_enabled (boolean), study_group_id, study_group_name,
+max_user_id (nullable), max_first_name, max_last_name.
+The list and single-profile route must filter inactive/suppressed/unverified
+education, opt-outs and aliases. The sender additionally validates the date,
+preference, IDs, official names and exact active MAX group binding.
+Additional display roles such as staff_member do not disqualify a student.
+
+Migration:
+20261022_birthday_queue follows 20261022_unique_survey_votes and adds four
+isolated tables: birthday_schedule, birthday_media, birthday_deliveries,
+birthday_chat_slots. It changes no existing tables. Downgrade removes only the
+new feature's data/tables. Existing conversations and broadcasts are retained.
+
+Worker:
+python -m src.birthday_worker
+The production Compose overlay defines sender-birthday-worker using the common
+sender image. The PNG is packaged under src/assets and included by the existing
+Dockerfile COPY src. No Taskiq recurrence, Codex automation or SMTP process is
+needed. Default BIRTHDAY_ENABLED=false means no greetings are sent.
+
+Settings to configure only when users API, preference and DOB import are ready:
+BIRTHDAY_ENABLED=true
+BIRTHDAY_MAX_BOT_ID=<actual positive public MAX bot user_id, not its token>
+BIRTHDAY_TICK_SECONDS=30
+BIRTHDAY_CARD_PATH=/app/src/assets/birthday-student-20261022.png
+The public bot ID scopes reusable media tokens; a missing/invalid ID defers
+preparation without posting. The normal internal service token/URLs and sender
+PostgreSQL connection are inherited from sender-service configuration.
+
+Activation is stored in PostgreSQL. First enable/re-enable schedules strictly
+the next future08:00 Europe/Moscow. There is no immediate historical catch-up.
+Normal restarts preserve activation and allow same-day recovery08:00–08:59:59.
+Jobs expire at09:00;29February birthdays use28February in non-leap years.
+The annual unique key is canonical profile+occurrence year+external MAX chat.
+One job sends one gender-neutral greeting and the same card in one MAX message.
+The official database first+last name remains in the greeting; a separate link
+uses MAX first+last exactly. A legacy binding without a public MAX name still
+gets a bound-ID link labelled «Профиль в MAX»; no messenger name is invented and
+the missing snapshot is logged by profile ID. Students without any messenger
+binding are still greeted in their study-group chat. There is no DM/Telegram/email fallback.
+
+Delivery safety:
+The worker commits sending+claim UUID before POST and requires one MAX message
+ID for sent. Read/write timeouts,502, missing/multiple message IDs and abandoned
+sending attempts become send_unknown and are never replayed automatically.
+Only failures before reaching bot-service may retry at the outbox layer. The
+existing bot client separately retries explicit429/attachment.not.ready safely.
+Preparation failures may retry until09:00. Media tokens persist per SHA+bot ID.
+Per-chat slots persist and reserve a minimum600ms between birthday attempts
+across worker replicas. Unrelated message senders retain their existing policy.
+No callback cleanup/bonus entry is created; greetings are not deleted after2min.
+
+Inspect birthday_schedule.last_tick_at/last_error and birthday_deliveries
+status,last_error,attempts,message_ids,sent_at for operations. send_unknown needs
+manual investigation; do not reset it to pending blindly. MAX does not document
+an idempotency key, and reading chat history without an ID requires admin rights.
+
+Tests:
+pytest -q tests/test_birthday_queue.py tests/test_migration_graph.py
+The PostgreSQL concurrency test is deliberately opt-in and refuses a database
+whose hostname is not independent-birthday-postgres:
+BIRTHDAY_TEST_DATABASE_URL=postgresql+asyncpg://...@independent-birthday-postgres:5432/... \
+  pytest -q tests/test_birthday_postgres.py
+Use only a disposable database. The reviewer runner and logs live in the parent
+outputs/birthdays_20261022 folder, outside this application package.

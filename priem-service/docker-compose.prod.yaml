@@ -1,0 +1,40 @@
+services:
+  redis:
+    profiles:
+      - "disabled"
+
+  rabbitmq:
+    profiles:
+      - "disabled"
+
+  migrate:
+    env_file: !override
+      - /home/secrets/env/priem-service.env
+
+  priem-service:
+    env_file: !override
+      - /home/secrets/env/priem-service.env
+    environment:
+      APP_ENV: production
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+  priem-worker:
+    env_file: !override
+      - /home/secrets/env/priem-service.env
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+  priem-scheduler:
+    env_file: !override
+      - /home/secrets/env/priem-service.env
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+networks:
+  default:
+    name: iris
+    external: true

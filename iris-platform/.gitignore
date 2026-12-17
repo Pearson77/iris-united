@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+.venv-docs/
+venv/
+.mypy_cache/
+.ruff_cache/
+*.log
+
+# Собранный сайт. Исходники всех страниц, включая сервисы,
+# хранятся в docs/ и отслеживаются Git.
+site/
+
+.idea/
+.vscode/
+.claude
+.agents
+.codex
+~$*

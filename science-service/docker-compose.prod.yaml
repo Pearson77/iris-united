@@ -1,0 +1,33 @@
+services:
+  rabbitmq:
+    profiles:
+      - "disabled"
+
+  migrate:
+    env_file: !override
+      - /home/secrets/env/science-service.env
+
+  science-service:
+    env_file: !override
+      - /home/secrets/env/science-service.env
+    environment:
+      APP_ENV: production
+      SCIENCE_SCHEDULE_HOUR: 5
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+  science-worker:
+    env_file: !override
+      - /home/secrets/env/science-service.env
+    environment:
+      APP_ENV: production
+      SCIENCE_SCHEDULE_HOUR: 5
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+networks:
+  default:
+    name: iris
+    external: true

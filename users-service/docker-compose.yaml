@@ -1,0 +1,55 @@
+x-logging: &json-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  rabbitmq:
+    logging: *json-logging
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: iris
+      RABBITMQ_DEFAULT_PASS: iris
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    image: ${USERS_SERVICE_IMAGE:-irip24/users-service:local}
+    build: .
+    restart: "no"
+    healthcheck:
+      disable: true
+    command: ["alembic", "upgrade", "head"]
+    env_file:
+      - .env
+    extra_hosts:
+      - "postgres:host-gateway"
+
+  users-service:
+    logging: *json-logging
+    image: ${USERS_SERVICE_IMAGE:-irip24/users-service:local}
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://iris:iris@rabbitmq:5672/}
+    ports:
+      - "127.0.0.1:8010:8010"
+    extra_hosts:
+      - "postgres:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  rabbitmq-data:

@@ -1,0 +1,49 @@
+services:
+  redis:
+    ports: !reset null
+
+  rabbitmq:
+    ports: !reset null
+
+  dozzle:
+    ports: !override
+      - "127.0.0.1:8082:8080"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          memory: 32M
+
+  beszel:
+    ports: !override
+      - "127.0.0.1:8090:8090"
+    environment:
+      APP_URL: https://irip24.ru/beszel
+      CHECK_UPDATES: "false"
+      CONTAINER_DETAILS: "true"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.35"
+          memory: 256M
+        reservations:
+          memory: 64M
+
+  beszel-agent:
+    env_file: !override
+      - path: /home/secrets/env/beszel-agent.env
+        required: false
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
+        reservations:
+          memory: 32M
+
+networks:
+  default:
+    name: iris
+    external: true

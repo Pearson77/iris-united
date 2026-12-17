@@ -1,0 +1,45 @@
+# Production-оверлей: применяется поверх docker-compose.yaml на сервере.
+#
+#   docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+#
+# Что делает:
+#
+# 1. Отключает локальные rabbitmq этого репозитория — в проде их даёт
+#    iris-infra на общей сети. Иначе на каждый сервис пришлось бы по
+#    своей копии брокера и кэша.
+#
+#    PostgreSQL в этом списке нет: контейнера с базой нет ни в одном
+#    репозитории, она работает standalone на хосте и доступна
+#    контейнерам как `postgres:host-gateway`.
+# 2. Забирает секреты из /home/secrets/env, вне дерева кода: rsync --delete
+#    их не трогает, и они переживают любой передеплой.
+# 3. Подключает сервис к внешней сети `iris`. Каждый репозиторий —
+#    отдельный compose-проект со своей сетью, и без общей сети соседи не
+#    резолвились бы по именам (http://users-service:8010 и т.п.).
+services:
+  rabbitmq:
+    profiles:
+      - "disabled"
+
+  migrate:
+    env_file: !override
+      - /home/secrets/env/logs-service.env
+
+  logs-service:
+    env_file: !override
+      - /home/secrets/env/logs-service.env
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+  logs-consumer:
+    env_file: !override
+      - /home/secrets/env/logs-service.env
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+networks:
+  default:
+    name: iris
+    external: true

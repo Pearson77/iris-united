@@ -1,0 +1,19 @@
+fastapi
+uvicorn[standard]
+sqlalchemy[asyncio]
+asyncpg
+pydantic-settings
+httpx
+alembic
+aiosqlite
+# Загрузка документов мероприятия и списков участников идёт multipart-формой.
+python-multipart
+# Импорт плана и списков участников из XLSX, выгрузка отчётов в XLSX.
+openpyxl
+# Сканы распоряжений и служебных записок рендерятся в PNG для нейросети.
+pymupdf
+pika>=1.3,<2.0
+psycopg[binary]
+# Локальное склонение ФИО и названий только при подготовке документов.
+pymorphy3==2.0.6
+pymorphy3-dicts-ru==2.4.417150.4580142

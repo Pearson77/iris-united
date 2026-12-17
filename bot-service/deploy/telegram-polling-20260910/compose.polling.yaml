@@ -1,0 +1,40 @@
+services:
+  telegram-poller:
+    image: sha256:d887fba5e4af2ce70ea46c61e8c5df18b3a3455af010d58c126dd33568ae1bbd
+    container_name: irip24-telegram-poller
+    restart: unless-stopped
+    init: true
+    entrypoint: ["python", "-u", "/opt/polling_transport.py"]
+    env_file:
+      - /home/secrets/env/bot-service.env
+    environment:
+      APP_ENV: production
+      TELEGRAM_API_IP_FAMILY: ipv4
+      TELEGRAM_API_BASE: ""
+      TELEGRAM_API_PROXY: http://172.18.0.1:3129
+      PYTHONPATH: /app
+      PYTHONDONTWRITEBYTECODE: "1"
+      DB_POOL_SIZE: "1"
+      DB_MAX_OVERFLOW: "0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    volumes:
+      - ./polling_transport.py:/opt/polling_transport.py:ro
+      - /var/lib/irip24/telegram-poller:/state
+    healthcheck:
+      test: ["CMD", "python", "/opt/polling_transport.py", "--healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+networks:
+  default:
+    name: iris
+    external: true

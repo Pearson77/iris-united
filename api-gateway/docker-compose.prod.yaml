@@ -1,0 +1,34 @@
+# Production-оверлей: применяется поверх docker-compose.yaml на сервере.
+#
+#   docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+#
+# Что делает:
+#
+# 1. Отключает локальные redis этого репозитория — в проде их даёт
+#    iris-infra на общей сети. Иначе на каждый сервис пришлось бы по
+#    своей копии брокера и кэша.
+#
+#    PostgreSQL в этом списке нет: контейнера с базой нет ни в одном
+#    репозитории, она работает standalone на хосте и доступна
+#    контейнерам как `postgres:host-gateway`.
+# 2. Забирает секреты из /home/secrets/env, вне дерева кода: rsync --delete
+#    их не трогает, и они переживают любой передеплой.
+# 3. Подключает сервис к внешней сети `iris`. Каждый репозиторий —
+#    отдельный compose-проект со своей сетью, и без общей сети соседи не
+#    резолвились бы по именам (http://users-service:8010 и т.п.).
+services:
+  redis:
+    profiles:
+      - "disabled"
+
+  api-gateway:
+    env_file: !override
+      - /home/secrets/env/api-gateway.env
+    environment:
+      API_GATEWAY_REDIS_REQUIRED: "true"
+    depends_on: !override []
+
+networks:
+  default:
+    name: iris
+    external: true

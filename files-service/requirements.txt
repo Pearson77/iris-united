@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+sqlalchemy[asyncio]
+asyncpg
+pydantic-settings
+httpx
+alembic
+aiosqlite
+# Multipart uploads (POST /files, PUT /files/{id}/content and their internal twins).
+python-multipart
+pika>=1.3,<2.0
+psycopg[binary]
+
+# Verify derived curator PDF fingerprint without altering source scans.
+pypdf==6.10.0
+# Local vector-preserving PDF link annotation repair for LibreOffice exports.
+PyMuPDF==1.28.2

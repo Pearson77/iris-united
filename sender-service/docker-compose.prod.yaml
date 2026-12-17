@@ -1,0 +1,116 @@
+services:
+  redis:
+    profiles:
+      - "disabled"
+
+  rabbitmq:
+    profiles:
+      - "disabled"
+
+  migrate:
+    env_file: !override
+      - /home/secrets/env/sender-service.env
+
+  sender-service:
+    env_file: !override
+      - /home/secrets/env/sender-service.env
+    environment:
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+      APP_ENV: production
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+  sender-worker:
+    environment:
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+    env_file: !override
+      - /home/secrets/env/sender-service.env
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+  sender-scheduler:
+    environment:
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-false}
+    env_file: !override
+      - /home/secrets/env/sender-service.env
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+  sender-email-worker:
+    profiles: ["email"]
+    image: irip24/sender-service:local
+    env_file:
+      - path: /home/run/secrets/email-worker.env
+        format: raw
+    command: ["python", "-m", "src.email_worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: "production"
+      EMAIL_ENABLED: "true"
+      SMTP_PASSWORD_FILE: /run/secrets/mirea_smtp_password
+      EMAIL_INTERVAL_SECONDS: "2"
+      LOG_INSTANCE: sender-email-worker
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - /home/run/secrets/mirea_smtp_password:/run/secrets/mirea_smtp_password:ro
+
+  sender-callback-worker:
+    image: ${SENDER_SERVICE_IMAGE:-irip24/sender-service:local}
+    env_file:
+      - /home/secrets/env/sender-service.env
+    command: ["python", "-m", "src.callback_worker"]
+    environment:
+      APP_ENV: production
+      LOG_INSTANCE: sender-callback-worker
+    extra_hosts:
+      - "postgres:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  sender-birthday-worker:
+    image: ${SENDER_SERVICE_IMAGE:-irip24/sender-service:local}
+    env_file:
+      - /home/secrets/env/sender-service.env
+    command: ["python", "-m", "src.birthday_worker"]
+    environment:
+      APP_ENV: production
+      LOG_INSTANCE: sender-birthday-worker
+    extra_hosts:
+      - "postgres:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  default:
+    name: iris
+    external: true

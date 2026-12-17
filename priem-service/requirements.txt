@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+asyncpg
+sqlalchemy[asyncio]
+alembic>=1.13,<2
+taskiq>=0.12,<0.13
+taskiq-redis>=1.2,<2
+pydantic>=2.0
+httpx
+Pillow
+redis>=5.0
+fastapi-cache2
+defusedxml>=0.7.1,<0.8
+
+pika>=1.3,<2.0

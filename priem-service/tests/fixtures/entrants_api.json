@@ -1,0 +1,56 @@
+{
+  "data": [
+    {
+      "id": "1862639020818832694",
+      "title": "Технология художественной обработки материалов",
+      "programSetTitle": "Художественная обработка",
+      "compType": "budget",
+      "plan": 20,
+      "minScore": 180,
+      "appCount": 2,
+      "appOriginalCount": 1,
+      "updatedAt": "2026-06-27T12:00:00+03:00",
+      "entrants": [
+        {
+          "id": "1",
+          "snils": null,
+          "superCode": null,
+          "priority": 1,
+          "finalMark": 220,
+          "entranceMark": 200,
+          "achievementMark": 10,
+          "averageScore": 4.5,
+          "marks": "A",
+          "place": 1,
+          "accepted": 1,
+          "iHP": 1,
+          "iHPO": 0,
+          "needDormitory": 0,
+          "comment": null,
+          "pc": null,
+          "ioi": null
+        },
+        {
+          "id": "2",
+          "snils": null,
+          "superCode": null,
+          "priority": 2,
+          "finalMark": 210,
+          "entranceMark": 190,
+          "achievementMark": 5,
+          "averageScore": 4.1,
+          "marks": "B",
+          "place": 2,
+          "accepted": 0,
+          "iHP": 0,
+          "iHPO": 1,
+          "needDormitory": 1,
+          "comment": null,
+          "pc": null,
+          "ioi": null
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

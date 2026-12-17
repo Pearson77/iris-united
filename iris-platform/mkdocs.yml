@@ -1,0 +1,149 @@
+site_name: ИРИС — документация платформы
+# Публичный адрес сайта. Ссылки внутри страниц mkdocs строит относительными, и от
+# site_url они не зависят — отсюда берутся canonical и sitemap.xml. Подкаталог
+# /docs/ обязателен: сайт живёт не в корне домена, а за edge frontend'а.
+site_url: https://irip24.ru/docs/
+site_description: >-
+  Внутренняя система ИРИП: пользователи и оргструктура, приёмная кампания,
+  рассылки, боты и централизованные журналы.
+site_author: ИРИП
+copyright: ИРИП, внутренняя документация
+
+# Все исходники, включая страницы сервисов, хранятся в этом
+# репозитории: сборка не читает соседние checkout'ы.
+docs_dir: docs
+site_dir: site
+use_directory_urls: true
+
+repo_url: https://github.com/irip24/iris-platform
+repo_name: irip24/iris-platform
+edit_uri: ""
+
+theme:
+  name: material
+  language: ru
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - navigation.tracking
+    - toc.follow
+    - content.code.copy
+    - content.code.annotate
+    - search.suggest
+    - search.highlight
+    - search.share
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Тёмная тема
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Светлая тема
+
+# Битые якоря по умолчанию идут в INFO и теряются в логе. Поднимаем до warning,
+# чтобы --strict их ловил наравне с битыми ссылками на файлы.
+validation:
+  links:
+    anchors: warn
+
+plugins:
+  - search:
+      lang:
+        - ru
+        - en
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      permalink_title: Ссылка на раздел
+      toc_depth: 3
+      # Слагификация по умолчанию выбрасывает не-ASCII, и кириллические
+      # заголовки получают анкоры вида `_1`, `_2` — они меняются, стоит
+      # вставить раздел выше. Эта сохраняет кириллицу: анкоры читаемы и
+      # стабильны.
+      #
+      # Ключ именно `kwds`: PyYAML читает у python/object/apply `args`/`kwds`,
+      # а широко растиражированный `kwargs` молча игнорирует — регистр тогда
+      # не приводится.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/irip24
+      name: Репозитории ИРИС
+
+nav:
+  - Обзор:
+      - index.md
+      - overview/quickstart.md
+      - overview/repositories.md
+      - overview/glossary.md
+  - Архитектура:
+      - architecture/index.md
+      - architecture/boundaries.md
+      - architecture/request-path.md
+      - architecture/data.md
+      - architecture/security.md
+      - architecture/observability.md
+  - Сервисы:
+      - services/index.md
+      - services/gateway.md
+      - services/users.md
+      - services/priem.md
+      - services/sender.md
+      - services/bot.md
+      - services/files.md
+      - services/events.md
+      - services/proactive.md
+      - services/logs.md
+      - services/frontend.md
+      - services/infra.md
+  - Эксплуатация:
+      - operations/index.md
+      - operations/local.md
+      - operations/configuration.md
+      - operations/deploy.md
+      - operations/scripts.md
+      - operations/runbook.md
+  - Справочник:
+      - reference/permissions.md
+      - reference/http.md
+      - reference/rabbitmq.md
+      - reference/ports.md

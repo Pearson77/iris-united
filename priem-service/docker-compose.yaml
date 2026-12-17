@@ -1,0 +1,125 @@
+x-logging: &json-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  redis:
+    logging: *json-logging
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    logging: *json-logging
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: iris
+      RABBITMQ_DEFAULT_PASS: iris
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    image: ${PRIEM_SERVICE_IMAGE:-irip24/priem-service:local}
+    build: .
+    restart: "no"
+    healthcheck:
+      disable: true
+    command: ["alembic", "upgrade", "head"]
+    env_file:
+      - .env
+    extra_hosts:
+      - "postgres:host-gateway"
+
+  priem-service:
+    logging: *json-logging
+    image: ${PRIEM_SERVICE_IMAGE:-irip24/priem-service:local}
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://iris:iris@rabbitmq:5672/}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/app/data
+    extra_hosts:
+      - "postgres:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+
+  # Тот же image, другая команда: синхронизация источников и отчёты.
+  priem-worker:
+    logging: *json-logging
+    image: ${PRIEM_SERVICE_IMAGE:-irip24/priem-service:local}
+    build: .
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    command: ["taskiq", "worker", "workers.taskiq_app:broker", "workers.tasks", "--workers=1", "--max-async-tasks=1", "--log-level=INFO"]
+    env_file:
+      - .env
+    environment:
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://iris:iris@rabbitmq:5672/}
+      LOG_INSTANCE: priem-worker
+    volumes:
+      - ./data:/app/data
+    extra_hosts:
+      - "postgres:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # Планировщик только публикует периодические задачи; запускается в одной
+  # реплике отдельно от асинхронных воркеров.
+  priem-scheduler:
+    logging: *json-logging
+    image: ${PRIEM_SERVICE_IMAGE:-irip24/priem-service:local}
+    build: .
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    command: ["taskiq", "scheduler", "workers.taskiq_app:scheduler", "workers.tasks", "--log-level=INFO"]
+    env_file:
+      - .env
+    environment:
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://iris:iris@rabbitmq:5672/}
+      LOG_INSTANCE: priem-scheduler
+    extra_hosts:
+      - "postgres:host-gateway"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  redis-data:
+  rabbitmq-data:

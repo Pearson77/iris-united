@@ -1,0 +1,45 @@
+services:
+  rabbitmq:
+    profiles:
+      - "disabled"
+
+  telegram-egress:
+    image: ${BOT_SERVICE_IMAGE:-irip24/bot-service:local}
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["python", "-m", "src.channels.telegram.egress_proxy"]
+    environment:
+      TELEGRAM_EGRESS_BIND_HOST: ${TELEGRAM_EGRESS_BIND_HOST:?iris network gateway is required}
+      TELEGRAM_EGRESS_BIND_PORT: "3129"
+      TELEGRAM_EGRESS_IP_FAMILY: ipv4
+      TELEGRAM_EGRESS_UPSTREAM_ADDRS: ${TELEGRAM_EGRESS_UPSTREAM_ADDRS:-}
+    healthcheck:
+      # Проверка идёт через сам туннель, поэтому её таймаут должен перекрывать
+      # бюджет прокси на upstream, иначе docker убьёт её раньше ответа.
+      test: ["CMD", "python", "-m", "src.channels.telegram.egress_proxy", "--check"]
+      interval: 15s
+      timeout: 25s
+      retries: 12
+
+  migrate:
+    env_file: !override
+      - /home/secrets/env/bot-service.env
+
+  bot-service:
+    env_file: !override
+      - /home/secrets/env/bot-service.env
+    environment:
+      APP_ENV: production
+      TELEGRAM_API_IP_FAMILY: ipv4
+      TELEGRAM_API_BASE: ""
+      TELEGRAM_API_PROXY: http://${TELEGRAM_EGRESS_BIND_HOST:?iris network gateway is required}:3129
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+      telegram-egress:
+        condition: service_healthy
+
+networks:
+  default:
+    name: iris
+    external: true

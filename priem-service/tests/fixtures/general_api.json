@@ -1,0 +1,19 @@
+[
+  {
+    "id": "123",
+    "title": "Фуллстек разработка",
+    "programSubjectTitle": "Информатика",
+    "plan": 30,
+    "competitions": [
+      {
+        "compTypeId": 1,
+        "compType": "budget",
+        "plan": 30,
+        "minScore": 210,
+        "examSetVariant": [],
+        "compIds": [1862639020818832694],
+        "applicationsCount": 12
+      }
+    ]
+  }
+]

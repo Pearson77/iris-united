@@ -1,0 +1,15 @@
+*.log
+.idea/
+.vscode/
+.claude
+.agents
+.codex
+~$*
+
+# Локальные значения переменных. Секреты production живут вне репозитория.
+.env
+/observability/beszel/agent.env
+
+# Каталог, который создаёт локальная проверка production-оверлея: на Windows
+# путь /home/secrets/... разворачивается относительно текущего каталога.
+/home/

@@ -1,0 +1,46 @@
+# Separate project: does not recreate existing sender services.
+services:
+  event-news-worker:
+    image: ${EVENT_NEWS_WORKER_IMAGE:?Set reviewed immutable image ID}
+    pull_policy: never
+    profiles: [event-news]
+    entrypoint: [python, -m, src.event_news_worker]
+    command: []
+    env_file:
+      - path: /home/run/secrets/email-worker.env
+        format: raw
+    environment:
+      APP_ENV: production
+      EMAIL_ENABLED: "true"
+      EVENT_NEWS_EMAIL_ENABLED: ${EVENT_NEWS_EMAIL_ENABLED:-false}
+      EVENTS_SERVICE_INTERNAL_URL: http://events-service:8060
+      EVENT_NEWS_STATE_DIR: /state/event-news
+      SMTP_PASSWORD_FILE: /run/secrets/mirea_smtp_password
+      LOG_INSTANCE: event-news-worker
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - /home/run/secrets/mirea_smtp_password:/run/secrets/mirea_smtp_password:ro
+      - event-news-journal:/state/event-news
+    networks: [iris]
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 1536m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  event-news-journal:
+    name: irip24-event-news-journal
+networks:
+  iris:
+    name: iris
+    external: true

@@ -1,0 +1,27 @@
+# Production-оверлей: применяется поверх docker-compose.yaml на сервере.
+#
+#   docker compose -f docker-compose.yaml -f docker-compose.prod.yaml up -d
+#
+# Что делает:
+#
+# 1. Подключает сервис к внешней сети `iris`. Каждый репозиторий —
+#    отдельный compose-проект со своей сетью, и без общей сети соседи не
+#    резолвились бы по именам (http://users-service:8010 и т.п.).
+# 2. Убирает порт с внешнего интерфейса: наружу смотрит только nginx хоста.
+services:
+  frontend:
+    # На общей сети имена api-gateway и docs-site резолвятся по DNS compose,
+    # подмена через host-gateway тут только помешает.
+    volumes: !reset null
+    extra_hosts: !reset null
+    # Внешний nginx ходит сюда по 127.0.0.1:7777. Опубликованный на 0.0.0.0 порт
+    # был вторым входом в приложение — мимо TLS и мимо края, который проставляет
+    # X-Forwarded-For: присланный туда заголовок с чужим адресом попадал в историю
+    # сессий как есть.
+    ports: !override
+      - "127.0.0.1:7777:7777"
+
+networks:
+  default:
+    name: iris
+    external: true

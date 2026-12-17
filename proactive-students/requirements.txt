@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy[asyncio]
+asyncpg
+pydantic-settings
+httpx
+alembic
+aiosqlite
+# Достижение с подтверждениями приходит одной multipart-формой.
+python-multipart
+# Выгрузка итогов семестра в XLSX.
+openpyxl
+pika>=1.3,<2.0
+psycopg[binary]

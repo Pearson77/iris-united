@@ -1,0 +1,22 @@
+services:
+  rabbitmq:
+    profiles:
+      - "disabled"
+
+  migrate:
+    env_file: !override
+      - /home/secrets/env/proactive-students.env
+
+  proactive-students:
+    env_file: !override
+      - /home/secrets/env/proactive-students.env
+    environment:
+      APP_ENV: production
+    depends_on: !override
+      migrate:
+        condition: service_completed_successfully
+
+networks:
+  default:
+    name: iris
+    external: true

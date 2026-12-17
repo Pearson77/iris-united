@@ -1,0 +1,80 @@
+x-logging: &json-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  iris-minio:
+    image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?Set S3_SECRET_KEY}
+      MINIO_DEFAULT_BUCKETS: ${S3_BUCKET:?Set S3_BUCKET}
+      MINIO_BROWSER: "off"
+    networks: [storage]
+    volumes:
+      - minio-data:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    logging: *json-logging
+    image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: iris
+      RABBITMQ_DEFAULT_PASS: iris
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    image: ${FILES_SERVICE_IMAGE:-irip24/files-service:local}
+    build: .
+    restart: "no"
+    healthcheck:
+      disable: true
+    command: ["alembic", "upgrade", "head"]
+    env_file:
+      - .env
+    extra_hosts:
+      - "postgres:host-gateway"
+
+  files-service:
+    networks: [default, storage]
+    logging: *json-logging
+    image: ${FILES_SERVICE_IMAGE:-irip24/files-service:local}
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://iris:iris@rabbitmq:5672/}
+    ports:
+      - "127.0.0.1:8050:8050"
+    extra_hosts:
+      - "postgres:host-gateway"
+    depends_on:
+      iris-minio:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+networks:
+  storage:
+    internal: true
+
+volumes:
+  minio-data:
+  rabbitmq-data:
